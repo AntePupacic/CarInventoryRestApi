@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+  <defs>
+    <linearGradient id="b" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#dfe4ea"/><stop offset=".45" stop-color="#ffffff"/><stop offset="1" stop-color="#c3cad3"/></linearGradient>
+  </defs>
+  <ellipse cx="200" cy="362" rx="110" ry="12" fill="#000" opacity=".08"/>
+  <rect x="172" y="34" width="56" height="40" rx="6" fill="#2b5fb4"/>
+  <rect x="166" y="66" width="68" height="14" rx="4" fill="#1f4b93"/>
+  <path d="M150 80 H250 Q262 80 268 100 L290 140 Q296 152 296 168 V340 Q296 356 280 356 H120 Q104 356 104 340 V168 Q104 152 110 140 L132 100 Q138 80 150 80 Z" fill="url(#b)" stroke="#9aa4b1" stroke-width="3"/>
+  <rect x="104" y="190" width="192" height="120" fill="#f2c230"/>
+  <rect x="104" y="190" width="192" height="26" fill="#1f4b93"/>
+  <text x="200" y="272" font-family="Segoe UI, Arial" font-size="46" font-weight="800" text-anchor="middle" fill="#1c2533">DOT 4</text>
+  <text x="200" y="298" font-family="Segoe UI, Arial" font-size="15" font-weight="600" text-anchor="middle" fill="#1c2533">KOČIONA TEKUĆINA</text>
+  <rect x="270" y="160" width="10" height="170" rx="5" fill="#fff" opacity=".6"/>
+</svg>

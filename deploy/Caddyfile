@@ -1,0 +1,63 @@
+# Caddy reverse proxy za Auto dijelovi API
+# Pokretanje (Windows): caddy run --config deploy/Caddyfile
+# Instalacija: winget install CaddyServer.Caddy  (ili https://caddyserver.com/download)
+#
+# NestJS sluša samo na 127.0.0.1:9000 – frontend i mobilna aplikacija idu isključivo preko ovog proxyja.
+
+{
+	# Caddy ne upisuje sam svoj lokalni root certifikat u Windows (za https://localhost bez upozorenja
+	# to se radi jednom ručno: "caddy trust" kao administrator)
+	skip_install_trust
+}
+
+# zajednička pravila za sve adrese
+(api) {
+	encode gzip
+
+	# upload slika (API dopušta 10 MB) + malo rezerve
+	request_body {
+		max_size 12MB
+	}
+
+	header {
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "no-referrer"
+		-Server
+	}
+
+	# API -> NestJS (sluša samo na 127.0.0.1:9000).
+	# Caddy postavlja X-Forwarded-For na stvarnu IP klijenta (Nest: TRUST_PROXY=loopback).
+	handle /api/* {
+		reverse_proxy 127.0.0.1:9000
+	}
+}
+
+# "localhost" -> HTTPS s Caddyjevim lokalnim certifikatom (za test u pregledniku).
+# Za pravu domenu zamijeniti s npr. inventar.firma.hr – Caddy sam pribavlja Let's Encrypt certifikat
+# (portovi 80 i 443 moraju biti dostupni izvana).
+localhost {
+	import api
+	header Strict-Transport-Security "max-age=31536000; includeSubDomains"
+
+	# Frontend (kad bude): statičke datoteke s iste domene -> CORS nije potreban
+	# handle {
+	#	root * C:/putanja/do/frontend/dist
+	#	try_files {path} /index.html
+	#	file_server
+	# }
+	handle {
+		respond "Not found" 404
+	}
+}
+
+# Lokalna mreža (mobilna aplikacija u Expo Go / emulatoru): http://<IP računala>:8080
+# SAMO ZA RAZVOJ – promet nije šifriran (lozinka i tokeni idu otvoreno kroz Wi-Fi).
+# Windows vatrozid: dopustiti dolazni TCP 8080 samo na privatnoj mreži.
+# U produkciji ovaj blok obrisati, a aplikaciju spojiti na domenu s HTTPS-om (blok iznad).
+http://:8080 {
+	import api
+	handle {
+		respond "Not found" 404
+	}
+}

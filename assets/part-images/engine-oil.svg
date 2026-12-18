@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+  <defs>
+    <linearGradient id="b" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1a1d21"/><stop offset=".4" stop-color="#4a525b"/><stop offset="1" stop-color="#16191c"/></linearGradient>
+  </defs>
+  <ellipse cx="200" cy="364" rx="140" ry="13" fill="#000" opacity=".1"/>
+  <rect x="96" y="40" width="54" height="34" rx="6" fill="#d31f2e"/>
+  <path d="M80 80 Q80 64 100 64 H200 L230 40 H290 Q320 40 320 70 V350 Q320 356 314 356 H86 Q80 356 80 350 Z" fill="url(#b)"/>
+  <path d="M232 52 H288 Q306 52 306 70 V120 H250 Z" fill="#f4f6f9" opacity=".95"/>
+  <rect x="80" y="150" width="240" height="160" fill="#c9a227"/>
+  <rect x="80" y="150" width="240" height="40" fill="#d31f2e"/>
+  <text x="200" y="179" font-family="Segoe UI, Arial" font-size="22" font-weight="800" text-anchor="middle" fill="#fff">MOTORNO ULJE</text>
+  <text x="200" y="256" font-family="Segoe UI, Arial" font-size="54" font-weight="800" text-anchor="middle" fill="#1c2533">5W-30</text>
+  <text x="200" y="292" font-family="Segoe UI, Arial" font-size="22" font-weight="700" text-anchor="middle" fill="#1c2533">5 L</text>
+</svg>

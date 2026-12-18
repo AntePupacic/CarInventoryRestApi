@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+  <defs>
+    <linearGradient id="f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f343a"/><stop offset="1" stop-color="#121417"/></linearGradient>
+    <linearGradient id="tp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#565e68"/><stop offset="1" stop-color="#30353c"/></linearGradient>
+  </defs>
+  <ellipse cx="200" cy="350" rx="170" ry="14" fill="#000" opacity=".1"/>
+  <rect x="104" y="72" width="28" height="30" rx="4" fill="#d31f2e"/>
+  <rect x="268" y="72" width="28" height="30" rx="4" fill="#3a4049"/>
+  <path d="M40 120 L80 92 H340 L360 120 Z" fill="url(#tp)"/>
+  <rect x="40" y="120" width="320" height="220" rx="8" fill="url(#f)"/>
+  <rect x="40" y="170" width="320" height="110" fill="#1f4b93"/>
+  <rect x="40" y="170" width="320" height="8" fill="#f2c230"/>
+  <text x="200" y="245" font-family="Segoe UI, Arial" font-size="54" font-weight="800" text-anchor="middle" fill="#fff">12V</text>
+  <text x="112" y="108" font-family="Segoe UI, Arial" font-size="22" font-weight="800" text-anchor="middle" fill="#fff">+</text>
+  <text x="282" y="106" font-family="Segoe UI, Arial" font-size="24" font-weight="800" text-anchor="middle" fill="#fff">−</text>
+</svg>

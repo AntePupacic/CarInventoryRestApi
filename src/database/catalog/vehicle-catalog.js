@@ -1,0 +1,1207 @@
+// Katalog marki i modela vozila (generacije s godinama proizvodnje), fokus na europsko tržište.
+// Format: "# Marka", zatim po retku "Model;godina od;godina do" (prazno "do" = još se proizvodi).
+// Godine su orijentacijske – po potrebi ih uredite u aplikaciji (Upravljanje › Vozila).
+const DATA = `
+# Abarth
+500 / 595 / 695;2008;
+124 Spider;2016;2019
+500e;2023;
+600e;2024;
+
+# Alfa Romeo
+145 / 146 (930);1994;2001
+147 (937);2000;2010
+155 (167);1992;1998
+156 (932);1997;2005
+159 (939);2005;2011
+166 (936);1998;2007
+GT (937);2003;2010
+Brera (939);2005;2010
+Spider (939);2006;2010
+MiTo (955);2008;2018
+Giulietta (940);2010;2020
+Giulia (952);2016;
+Stelvio (949);2017;
+Tonale (965);2022;
+Junior;2024;
+
+# Alpine
+A110;2017;
+
+# Audi
+80 B4 (8C2);1991;1996
+100 C4 (4A2);1990;1994
+A1 (8X1);2010;2018
+A1 (GBA);2018;
+A2 (8Z0);2000;2005
+A3 (8L1);1996;2003
+A3 (8P1);2003;2012
+A3 (8V1);2012;2020
+A3 (8Y1);2020;
+A4 B5 (8D2);1994;2001
+A4 B6 (8E2);2000;2004
+A4 B7 (8EC);2004;2008
+A4 B8 (8K2);2007;2015
+A4 B9 (8W2);2015;2024
+A5 (8T3);2007;2017
+A5 (F53);2016;2024
+A5 (B10);2024;
+A6 C4 (4A2);1994;1997
+A6 C5 (4B2);1997;2005
+A6 C6 (4F2);2004;2011
+A6 C7 (4G2);2011;2018
+A6 C8 (4A2);2018;
+A7 (4GA);2010;2018
+A7 (4KA);2018;
+A8 D2 (4D2);1994;2002
+A8 D3 (4E2);2002;2010
+A8 D4 (4H2);2010;2017
+A8 D5 (4N2);2017;
+Q2 (GAB);2016;
+Q3 (8UB);2011;2018
+Q3 (F3B);2018;
+Q4 e-tron (F4B);2021;
+Q5 (8RB);2008;2017
+Q5 (FYB);2016;2024
+Q5 (GU);2024;
+Q7 (4LB);2006;2015
+Q7 (4MB);2015;
+Q8 (4MN);2018;
+e-tron / Q8 e-tron (GEN);2018;2025
+TT (8N3);1998;2006
+TT (8J3);2006;2014
+TT (FV3);2014;2023
+
+# Bentley
+Continental GT;2003;
+Flying Spur;2005;
+Bentayga;2015;
+
+# BMW
+1 (E87);2004;2011
+1 (F20);2011;2019
+1 (F40);2019;2024
+1 (F70);2024;
+2 Coupe (F22);2014;2021
+2 Coupe (G42);2021;
+2 Active Tourer (F45);2014;2021
+2 Active Tourer (U06);2021;
+2 Gran Tourer (F46);2015;2022
+2 Gran Coupe (F44);2019;
+3 (E36);1990;2000
+3 (E46);1998;2005
+3 (E90);2005;2012
+3 (F30);2011;2019
+3 (G20);2018;
+3 Gran Turismo (F34);2013;2020
+4 (F32);2013;2020
+4 (G22);2020;
+5 (E39);1995;2004
+5 (E60);2003;2010
+5 (F10);2009;2017
+5 (G30);2016;2024
+5 (G60);2023;
+6 (E63);2003;2010
+6 (F12, F13);2011;2018
+6 Gran Turismo (G32);2017;2023
+7 (E38);1994;2001
+7 (E65);2001;2008
+7 (F01);2008;2015
+7 (G11);2015;2022
+7 (G70);2022;
+8 (G15);2018;2025
+X1 (E84);2009;2015
+X1 (F48);2015;2022
+X1 (U11);2022;
+X2 (F39);2017;2023
+X2 (U10);2023;
+X3 (E83);2003;2010
+X3 (F25);2010;2017
+X3 (G01);2017;2024
+X3 (G45);2024;
+X4 (F26);2014;2018
+X4 (G02);2018;
+X5 (E53);1999;2006
+X5 (E70);2006;2013
+X5 (F15);2013;2018
+X5 (G05);2018;
+X6 (E71);2008;2014
+X6 (F16);2014;2019
+X6 (G06);2019;
+X7 (G07);2019;
+Z3 (E36);1995;2003
+Z4 (E85);2002;2008
+Z4 (E89);2009;2016
+Z4 (G29);2018;
+i3 (I01);2013;2022
+i4 (G26);2021;
+iX (I20);2021;
+iX3 (G08);2020;2024
+
+# BYD
+Atto 3;2022;
+Dolphin;2023;
+Dolphin Surf;2025;
+Seal;2023;
+Seal U;2024;
+Han;2022;
+Tang;2022;
+
+# Chevrolet
+Spark (M300);2010;2015
+Matiz (M200);2005;2010
+Aveo / Kalos (T250);2006;2011
+Aveo (T300);2011;2015
+Lacetti (J200);2004;2009
+Cruze (J300);2009;2015
+Epica (V250);2006;2011
+Orlando (J309);2011;2015
+Captiva (C100, C140);2006;2015
+Trax;2013;2015
+
+# Chrysler
+PT Cruiser;2000;2010
+Voyager IV (RG);2000;2008
+Grand Voyager V (RT);2008;2016
+300C (LX);2004;2012
+Sebring (JS);2007;2010
+
+# Citroën
+Saxo;1996;2004
+ZX;1991;1998
+Xsara;1997;2005
+Xsara Picasso;1999;2012
+Xantia;1993;2003
+C1 I;2005;2014
+C1 II;2014;2022
+C2;2003;2009
+C3 I;2002;2010
+C3 II;2009;2016
+C3 III;2016;2024
+C3 IV;2024;
+C3 Picasso;2009;2017
+C3 Aircross;2017;
+C4 I;2004;2011
+C4 II;2010;2018
+C4 III;2020;
+C4 Cactus;2014;2020
+C4 Picasso I;2006;2013
+C4 Picasso II / SpaceTourer;2013;2022
+C5 I;2001;2004
+C5 II;2004;2008
+C5 III;2008;2017
+C5 Aircross;2018;
+C5 X;2021;
+C8;2002;2014
+Nemo;2008;2017
+Berlingo I;1996;2011
+Berlingo II;2008;2018
+Berlingo III;2018;
+Jumpy I;1995;2006
+Jumpy II;2007;2016
+Jumpy III;2016;
+Jumper I;1994;2002
+Jumper II;2002;2006
+Jumper III;2006;
+
+# Cupra
+Leon (KL1);2020;
+Formentor (KM7);2020;
+Ateca (KH7);2018;
+Born;2021;
+Tavascan;2024;
+Terramar;2024;
+
+# Dacia
+Logan I;2004;2012
+Logan II;2012;2020
+Logan III;2020;
+Sandero I;2008;2012
+Sandero II;2012;2020
+Sandero III;2020;
+Duster I;2010;2017
+Duster II;2017;2024
+Duster III;2024;
+Dokker;2012;2021
+Lodgy;2012;2022
+Jogger;2021;
+Spring;2021;
+Bigster;2025;
+
+# Daewoo
+Matiz;1998;2005
+Lanos;1997;2004
+Nubira;1997;2003
+Leganza;1997;2002
+Kalos;2002;2004
+Tacuma;2000;2004
+Nexia;1995;1997
+
+# Dodge
+Caliber;2006;2012
+Journey;2008;2011
+Nitro;2006;2011
+RAM 1500;2009;
+
+# DS
+DS 3;2009;2019
+DS 3 Crossback;2019;
+DS 4 I;2011;2018
+DS 4 II;2021;
+DS 5;2011;2018
+DS 7 Crossback;2017;
+DS 9;2020;
+
+# Ferrari
+488;2015;2019
+F8 Tributo;2019;2023
+Roma;2020;
+296;2022;
+Purosangue;2022;
+
+# Fiat
+Uno (146);1983;2002
+Tipo (160);1988;1995
+Punto (176);1993;1999
+Punto II (188);1999;2012
+Grande Punto (199);2005;2012
+Punto Evo (199);2009;2012
+Punto (199);2012;2018
+Seicento (187);1998;2010
+Palio (178);1996;2001
+Brava / Bravo I (182);1995;2001
+Marea (185);1996;2007
+Multipla (186);1998;2010
+Stilo (192);2001;2010
+Albea (178);2002;2012
+Idea (350);2003;2012
+Croma (194);2005;2010
+Sedici (189);2006;2014
+Bravo II (198);2007;2014
+Linea (323);2007;2015
+Panda II (169);2003;2012
+Panda III (312, 319);2012;
+Grande Panda;2024;
+500 (312);2007;2024
+500e (332);2020;
+500L (330);2012;2022
+500X (334);2014;
+600e;2023;
+Tipo (356);2015;
+Freemont (345);2011;2016
+Fullback;2016;2019
+Fiorino / Qubo (225);2007;2024
+Doblo I (119, 223);2000;2010
+Doblo II (263);2010;2022
+Doblo III;2022;
+Scudo I (220);1995;2006
+Scudo II (270);2007;2016
+Scudo III;2022;
+Talento;2016;2021
+Ducato II (230);1994;2002
+Ducato II (244);2002;2006
+Ducato III (250);2006;2014
+Ducato III (250, 290);2014;
+
+# Ford
+Ka I (RB);1996;2008
+Ka II (RU8);2008;2016
+Ka+;2016;2020
+Street Ka;2003;2005
+Fiesta IV;1995;2002
+Fiesta V;2001;2008
+Fiesta VI;2008;2017
+Fiesta VII;2017;2023
+Fusion;2002;2012
+B-Max;2012;2017
+EcoSport;2013;2022
+Puma;2019;
+Escort V-VII;1990;2000
+Focus I;1998;2004
+Focus II;2004;2011
+Focus III;2010;2018
+Focus IV;2018;2025
+C-Max I;2003;2010
+C-Max II;2010;2019
+Mondeo I / II;1993;2000
+Mondeo III;2000;2007
+Mondeo IV;2007;2015
+Mondeo V;2014;2022
+Cougar;1998;2002
+S-Max I;2006;2015
+S-Max II;2015;2023
+Galaxy I;1995;2006
+Galaxy II;2006;2015
+Galaxy III;2015;2023
+Kuga I;2008;2012
+Kuga II;2012;2019
+Kuga III;2019;
+Edge;2016;2020
+Explorer (EV);2024;
+Mustang VI;2014;2023
+Mustang Mach-E;2020;
+Ranger III;2011;2022
+Ranger IV;2022;
+Transit Courier;2014;
+Transit Connect I;2002;2013
+Transit Connect II;2013;2022
+Tourneo Connect III;2022;
+Transit Custom I;2012;2023
+Transit Custom II;2023;
+Transit V;1994;2000
+Transit VI;2000;2006
+Transit VII;2006;2014
+Transit VIII;2014;
+
+# Honda
+Jazz I;2001;2008
+Jazz II;2008;2015
+Jazz III;2015;2020
+Jazz IV;2020;
+Civic VII;2000;2006
+Civic VIII;2005;2012
+Civic IX;2011;2017
+Civic X;2017;2022
+Civic XI;2022;
+Accord VII;2002;2008
+Accord VIII;2008;2015
+Insight;2009;2014
+FR-V;2004;2009
+HR-V I;1999;2006
+HR-V II;2015;2021
+HR-V III;2021;
+CR-V II;2001;2006
+CR-V III;2006;2012
+CR-V IV;2012;2018
+CR-V V;2018;2023
+CR-V VI;2023;
+ZR-V;2023;
+e;2020;2024
+
+# Hyundai
+Atos;1997;2008
+Getz (TB);2002;2011
+Accent II (LC);1999;2005
+Accent III (MC);2005;2010
+Matrix (FC);2001;2010
+Elantra (XD);2000;2006
+Elantra (HD);2006;2011
+Coupe (GK);2001;2009
+i10 I (PA);2007;2013
+i10 II (IA);2013;2019
+i10 III (AC3);2019;
+i20 I (PB);2008;2014
+i20 II (GB);2014;2020
+i20 III (BC3);2020;
+i30 I (FD);2007;2012
+i30 II (GD);2011;2017
+i30 III (PD);2016;
+i40 (VF);2011;2019
+ix20 (JC);2010;2019
+ix35 (LM);2009;2015
+Veloster (FS);2011;2017
+Tucson I (JM);2004;2010
+Tucson III (TL);2015;2020
+Tucson IV (NX4);2020;
+Santa Fe II (CM);2005;2012
+Santa Fe III (DM);2012;2018
+Santa Fe IV (TM);2018;2023
+Santa Fe V (MX5);2023;
+Kona I (OS);2017;2023
+Kona II (SX2);2023;
+Bayon (BC3);2021;
+Ioniq (AE);2016;2022
+Ioniq 5 (NE);2021;
+Ioniq 6 (CE);2022;
+H-1 / H300 (TQ);2008;2021
+Staria (US4);2021;
+
+# Infiniti
+Q30;2015;2019
+QX30;2016;2019
+Q50;2013;2019
+Q70;2013;2019
+QX70;2013;2017
+
+# Isuzu
+D-Max II;2012;2020
+D-Max III;2020;
+
+# Iveco
+Daily III;1999;2006
+Daily IV;2006;2011
+Daily V;2011;2014
+Daily VI;2014;
+
+# Jaguar
+X-Type (X400);2001;2009
+S-Type (X200);1999;2007
+XE (X760);2015;2024
+XF I (X250);2008;2015
+XF II (X260);2015;2024
+XJ (X351);2009;2019
+F-Type;2013;2024
+E-Pace;2017;2024
+F-Pace;2016;
+I-Pace;2018;2024
+
+# Jeep
+Cherokee (KJ);2001;2008
+Cherokee (KL);2013;2023
+Grand Cherokee II (WJ);1998;2005
+Grand Cherokee III (WK);2005;2010
+Grand Cherokee IV (WK2);2010;2021
+Wrangler III (JK);2007;2018
+Wrangler IV (JL);2018;
+Patriot (MK74);2007;2017
+Compass I (MK49);2006;2016
+Compass II (MP);2017;
+Renegade (BU);2014;
+Avenger;2023;
+
+# Kia
+Picanto I (SA);2004;2011
+Picanto II (TA);2011;2017
+Picanto III (JA);2017;
+Rio II (JB);2005;2011
+Rio III (UB);2011;2017
+Rio IV (YB);2017;2023
+Cerato (LD);2004;2009
+Ceed I (ED);2006;2012
+Ceed II (JD);2012;2018
+Ceed III (CD);2018;
+ProCeed (CD);2019;2022
+XCeed (CD);2019;
+Venga (YN);2010;2019
+Soul I (AM);2008;2014
+Soul II (PS);2014;2019
+Carens III (UN);2006;2013
+Carens IV (RP);2013;2019
+Magentis (MG);2005;2010
+Optima (TF, JF);2010;2020
+Stinger (CK);2017;2023
+Stonic (YB);2017;
+Niro I (DE);2016;2022
+Niro II (SG2);2022;
+Sportage II (JE);2004;2010
+Sportage III (SL);2010;2015
+Sportage IV (QL);2015;2021
+Sportage V (NQ5);2021;
+Sorento I (JC);2002;2009
+Sorento II (XM);2009;2014
+Sorento III (UM);2014;2020
+Sorento IV (MQ4);2020;
+EV3;2024;
+EV6;2021;
+EV9;2023;
+
+# Lada
+Niva / 4x4 (2121);1977;
+Samara (2108, 2109);1984;2013
+Priora;2007;2018
+Kalina;2004;2018
+Granta;2011;
+Vesta;2015;
+
+# Lamborghini
+Aventador;2011;2022
+Huracán;2014;2024
+Urus;2018;
+
+# Lancia
+Lybra;1999;2005
+Thesis;2002;2009
+Phedra;2002;2010
+Musa;2004;2012
+Ypsilon (843);2003;2011
+Ypsilon (312);2011;2024
+Ypsilon;2024;
+Delta III (844);2008;2014
+
+# Land Rover
+Defender (L316);1990;2016
+Defender (L663);2020;
+Discovery III (L319);2004;2009
+Discovery IV (L319);2009;2016
+Discovery V (L462);2016;
+Discovery Sport (L550);2014;
+Freelander I (L314);1998;2006
+Freelander II (L359);2006;2014
+Range Rover III (L322);2002;2012
+Range Rover IV (L405);2012;2021
+Range Rover V (L460);2022;
+Range Rover Sport I (L320);2005;2013
+Range Rover Sport II (L494);2013;2022
+Range Rover Sport III (L461);2022;
+Range Rover Evoque I (L538);2011;2018
+Range Rover Evoque II (L551);2018;
+Range Rover Velar (L560);2017;
+
+# Lexus
+CT 200h;2010;2022
+IS II;2005;2013
+IS III;2013;
+ES;2018;
+GS IV;2012;2020
+LBX;2023;
+UX;2018;
+NX I;2014;2021
+NX II;2021;
+RX III;2008;2015
+RX IV;2015;2022
+RX V;2022;
+
+# Maserati
+Ghibli;2013;2024
+Quattroporte VI;2013;2024
+Levante;2016;2024
+Grecale;2022;
+GranTurismo;2007;
+
+# Mazda
+121;1996;2003
+323 (BJ);1998;2004
+626 (GF);1997;2002
+Premacy (CP);1999;2005
+2 (DY);2003;2007
+2 (DE);2007;2015
+2 (DJ);2014;2023
+2 Hybrid;2022;
+3 (BK);2003;2009
+3 (BL);2008;2013
+3 (BM);2013;2019
+3 (BP);2019;
+5 (CR);2005;2010
+5 (CW);2010;2015
+6 (GG);2002;2008
+6 (GH);2007;2013
+6 (GJ, GL);2012;2023
+CX-3 (DK);2015;2022
+CX-30 (DM);2019;
+CX-5 (KE);2011;2017
+CX-5 (KF);2017;
+CX-60 (KH);2022;
+CX-7 (ER);2006;2012
+MX-30 (DR);2020;
+MX-5 (NC);2005;2015
+MX-5 (ND);2015;
+RX-8 (SE);2003;2012
+
+# Mercedes-Benz
+A-Klasa (W168);1997;2004
+A-Klasa (W169);2004;2012
+A-Klasa (W176);2012;2018
+A-Klasa (W177);2018;
+B-Klasa (W245);2005;2011
+B-Klasa (W246);2011;2018
+B-Klasa (W247);2018;
+C-Klasa (W202);1993;2000
+C-Klasa (W203);2000;2007
+C-Klasa (W204);2007;2014
+C-Klasa (W205);2014;2021
+C-Klasa (W206);2021;
+E-Klasa (W210);1995;2003
+E-Klasa (W211);2002;2009
+E-Klasa (W212);2009;2016
+E-Klasa (W213);2016;2023
+E-Klasa (W214);2023;
+S-Klasa (W220);1998;2005
+S-Klasa (W221);2005;2013
+S-Klasa (W222);2013;2020
+S-Klasa (W223);2020;
+CLA (C117);2013;2019
+CLA (C118);2019;
+CLK (C208);1997;2003
+CLK (C209);2002;2009
+CLS (C219);2004;2010
+CLS (C218);2011;2017
+CLS (C257);2018;2023
+SLK (R170);1996;2004
+SLK (R171);2004;2011
+SLK / SLC (R172);2011;2020
+GLA (X156);2013;2020
+GLA (H247);2020;
+GLB (X247);2019;
+GLK (X204);2008;2015
+GLC (X253);2015;2022
+GLC (X254);2022;
+M-Klasa (W163);1997;2005
+M-Klasa (W164);2005;2011
+M-Klasa (W166);2011;2015
+GLE (W166);2015;2019
+GLE (V167);2019;
+GL (X164);2006;2012
+GL / GLS (X166);2012;2019
+GLS (X167);2019;
+G-Klasa (W463);1990;
+EQA (H243);2021;
+EQB (X243);2021;
+EQC (N293);2019;2023
+EQE (V295);2022;
+EQS (V297);2021;
+X-Klasa (470);2017;2020
+Vaneo (414);2002;2005
+Citan (W415);2012;2021
+Citan (W420);2021;
+Vito (W638);1996;2003
+Vito / Viano (W639);2003;2014
+Vito / V-Klasa (W447);2014;
+Sprinter (901-905);1995;2006
+Sprinter (906);2006;2018
+Sprinter (907, 910);2018;
+
+# MG
+MG3;2024;
+MG4;2022;
+MG5;2020;
+ZS;2017;
+ZS EV;2019;
+HS;2018;
+Marvel R;2021;2024
+
+# Mini
+Mini (R50, R53);2001;2006
+Mini (R56);2006;2013
+Mini (F56);2013;2024
+Mini (F66, J01);2024;
+Cabrio (R57);2009;2015
+Clubman (R55);2007;2014
+Clubman (F54);2015;2024
+Countryman (R60);2010;2016
+Countryman (F60);2017;2024
+Countryman (U25);2024;
+Paceman (R61);2012;2016
+
+# Mitsubishi
+Carisma;1995;2006
+Galant;1996;2004
+Colt VI (Z30);2004;2012
+Colt;2023;
+Space Star (A0);2013;
+Lancer VII;2003;2008
+Lancer VIII;2007;2017
+Grandis;2003;2011
+ASX I;2010;2023
+ASX II;2023;
+Eclipse Cross;2017;
+Outlander I;2001;2006
+Outlander II;2006;2012
+Outlander III;2012;2021
+Pajero III / IV;2000;2021
+Pajero Sport;2008;2016
+L200 IV;2005;2015
+L200 V;2015;
+i-MiEV;2009;2020
+
+# Nissan
+Micra (K11);1992;2003
+Micra (K12);2002;2010
+Micra (K13);2010;2017
+Micra (K14);2016;2023
+Pixo;2009;2013
+Note (E11);2006;2013
+Note (E12);2013;2020
+Tiida (C11);2007;2012
+Cube (Z12);2010;2012
+Almera (N16);2000;2006
+Almera Tino (V10);2000;2006
+Primera (P11);1996;2002
+Primera (P12);2002;2008
+Pulsar (C13);2014;2018
+Juke (F15);2010;2019
+Juke (F16);2019;
+Qashqai (J10);2007;2013
+Qashqai (J11);2013;2021
+Qashqai (J12);2021;
+X-Trail (T30);2001;2007
+X-Trail (T31);2007;2014
+X-Trail (T32);2013;2022
+X-Trail (T33);2022;
+Murano (Z50);2003;2008
+Pathfinder (R51);2005;2014
+Navara (D40);2005;2015
+Navara (D23);2015;2022
+350Z (Z33);2003;2009
+Leaf (ZE0);2010;2017
+Leaf (ZE1);2017;2025
+Ariya;2022;
+NV200;2009;2021
+Townstar;2021;
+Primastar;2002;2014
+Interstar;2002;2010
+
+# Opel
+Corsa B (S93);1993;2000
+Corsa C (X01);2000;2009
+Corsa D (S07);2006;2014
+Corsa E (X15);2014;2019
+Corsa F (P2JO);2019;
+Astra F (T92);1991;1998
+Astra G (T98);1998;2009
+Astra H (A04);2004;2014
+Astra J (P10);2009;2015
+Astra K (B16);2015;2021
+Astra L (O5);2021;
+Vectra A (J89);1988;1995
+Vectra B (J96);1995;2002
+Vectra C (Z02);2002;2009
+Signum (Z03);2003;2008
+Insignia A (G09);2008;2017
+Insignia B (Z18);2017;2022
+Omega B (V94);1994;2003
+Tigra A (S93);1994;2001
+Tigra B TwinTop (X04);2004;2010
+Agila A (H00);2000;2007
+Agila B (H08);2008;2014
+Adam (M13);2013;2019
+Karl (C16);2015;2019
+Meriva A (X03);2003;2010
+Meriva B (S10);2010;2017
+Zafira A (T98);1999;2005
+Zafira B (A05);2005;2015
+Zafira C (P12);2011;2019
+Mokka / Mokka X (J13);2012;2019
+Mokka B;2020;
+Crossland X (P17);2017;2024
+Grandland X (A18);2017;2024
+Grandland;2024;
+Frontera B (6B);1998;2004
+Antara (L07);2006;2015
+Combo B;1994;2001
+Combo C;2001;2011
+Combo D;2011;2018
+Combo E;2018;
+Vivaro A;2001;2014
+Vivaro B;2014;2019
+Vivaro C;2019;
+Movano A;1998;2010
+Movano B;2010;2021
+Movano C;2021;
+
+# Peugeot
+106;1991;2003
+107;2005;2014
+108;2014;2021
+205;1983;1998
+206;1998;2012
+206+;2009;2013
+207;2006;2014
+208 I;2012;2019
+208 II;2019;
+306;1993;2002
+307;2000;2009
+308 I;2007;2014
+308 II;2013;2021
+308 III;2021;
+405;1987;1997
+406;1995;2004
+407;2004;2011
+408;2022;
+508 I;2010;2018
+508 II;2018;
+605;1989;1999
+607;1999;2010
+806;1994;2002
+807;2002;2014
+1007;2005;2009
+RCZ;2010;2015
+2008 I;2013;2019
+2008 II;2019;
+3008 I;2009;2016
+3008 II;2016;2023
+3008 III;2023;
+4007;2007;2012
+5008 I;2009;2017
+5008 II;2017;2023
+5008 III;2024;
+Bipper;2008;2017
+Partner I;1996;2008
+Partner II;2008;2018
+Partner III / Rifter;2018;
+Expert I;1995;2007
+Expert II;2007;2016
+Expert III;2016;
+Boxer I;1994;2002
+Boxer II;2002;2006
+Boxer III;2006;
+
+# Polestar
+2;2020;
+3;2024;
+4;2024;
+
+# Porsche
+911 (996);1997;2005
+911 (997);2004;2012
+911 (991);2011;2019
+911 (992);2019;
+Boxster (986);1996;2004
+Boxster / Cayman (987);2004;2012
+Boxster / Cayman (981);2012;2016
+718 Boxster / Cayman (982);2016;
+Cayenne (9PA);2002;2010
+Cayenne (92A);2010;2017
+Cayenne (9YA);2017;
+Macan (95B);2014;
+Macan Electric;2024;
+Panamera (970);2009;2016
+Panamera (971);2016;2023
+Panamera (976);2023;
+Taycan;2019;
+
+# Renault
+Clio I;1990;1998
+Clio II;1998;2005
+Clio III;2005;2014
+Clio IV (BH);2012;2019
+Clio V (BF);2019;
+Twingo I;1993;2007
+Twingo II;2007;2014
+Twingo III;2014;2024
+Renault 5 E-Tech;2024;
+Modus;2004;2012
+Thalia / Symbol;1999;2013
+Megane I;1995;2003
+Megane II;2002;2009
+Megane III;2008;2016
+Megane IV;2015;2023
+Megane E-Tech;2022;
+Fluence;2010;2016
+Scenic I;1996;2003
+Scenic II;2003;2009
+Scenic III;2009;2016
+Scenic IV;2016;2022
+Scenic E-Tech;2024;
+Laguna I;1993;2001
+Laguna II;2001;2007
+Laguna III;2007;2015
+Talisman;2015;2022
+Espace III;1996;2002
+Espace IV;2002;2015
+Espace V;2015;2023
+Espace VI;2023;
+Captur I;2013;2019
+Captur II;2019;
+Kadjar;2015;2022
+Austral;2022;
+Arkana;2019;
+Koleos I;2008;2015
+Koleos II;2016;2023
+Zoe;2012;2024
+Kangoo I;1997;2008
+Kangoo II;2008;2021
+Kangoo III;2021;
+Trafic I;1980;2001
+Trafic II;2001;2014
+Trafic III;2014;
+Master II;1998;2010
+Master III;2010;2024
+Master IV;2024;
+
+# Rover
+25;1999;2005
+45;1999;2005
+75;1999;2005
+200;1995;2000
+400;1995;2000
+
+# Saab
+900 II;1993;1998
+9-3 I;1998;2003
+9-3 II;2002;2015
+9-5 I;1997;2010
+9-5 II;2010;2012
+
+# Seat
+Arosa (6H);1997;2004
+Mii (KF1);2011;2021
+Ibiza II (6K1);1993;2002
+Ibiza III (6L1);2002;2009
+Ibiza IV (6J5);2008;2017
+Ibiza V (KJ1);2017;
+Cordoba (6K2);1993;2002
+Cordoba (6L2);2002;2009
+Leon I (1M1);1999;2006
+Leon II (1P1);2005;2012
+Leon III (5F1);2012;2020
+Leon IV (KL1);2020;
+Toledo I (1L2);1991;1999
+Toledo II (1M2);1998;2006
+Toledo III (5P2);2004;2009
+Toledo IV (KG3);2012;2019
+Altea (5P1);2004;2015
+Exeo (3R2);2008;2013
+Alhambra I (7V8);1996;2010
+Alhambra II (710);2010;2020
+Arona (KJ7);2017;
+Ateca (KH7);2016;
+Tarraco (KN2);2018;
+
+# Smart
+Fortwo (450);1998;2007
+Fortwo (451);2007;2014
+Fortwo (453);2014;2024
+Forfour (454);2004;2006
+Forfour (453);2014;2021
+#1;2022;
+#3;2024;
+
+# SsangYong (KGM)
+Rexton II;2006;2017
+Rexton (Y400);2017;
+Kyron;2005;2014
+Actyon;2006;2018
+Rodius;2004;2019
+Korando (C200);2010;2019
+Korando (C300);2019;
+Tivoli;2015;
+XLV;2016;2023
+Musso;2018;
+Torres;2022;
+
+# Subaru
+Impreza (GD, GG);2000;2007
+Impreza (GE, GH);2007;2012
+Impreza (GP, GJ);2012;2016
+Legacy IV;2003;2009
+Legacy V;2009;2014
+Outback III (BP);2003;2009
+Outback IV (BR);2009;2014
+Outback V (BS);2014;2021
+Outback VI (BT);2021;
+Forester (SG);2002;2008
+Forester (SH);2008;2013
+Forester (SJ);2012;2018
+Forester (SK);2018;2024
+Forester (SL);2024;
+XV I (GP);2012;2017
+XV II (GT);2017;2023
+Crosstrek;2023;
+Levorg;2015;2020
+BRZ;2012;2020
+Solterra;2022;
+
+# Suzuki
+Alto;2009;2014
+Celerio;2014;2020
+Wagon R+;2000;2007
+Splash;2008;2015
+Swift III;2005;2010
+Swift IV;2010;2017
+Swift V;2017;2024
+Swift VI;2024;
+Baleno;2016;2019
+Ignis I;2000;2008
+Ignis II;2016;
+Liana;2001;2007
+SX4 I;2006;2014
+SX4 S-Cross;2013;2021
+S-Cross;2021;
+Vitara (LY);2015;
+Grand Vitara I;1998;2005
+Grand Vitara II;2005;2015
+Jimny (FJ);1998;2018
+Jimny (GJ);2018;
+Swace;2020;
+Across;2020;
+
+# Škoda
+Felicia (6U1);1994;2001
+Fabia I (6Y2);1999;2008
+Fabia II (542);2007;2014
+Fabia III (NJ3);2014;2021
+Fabia IV (PJ3);2021;
+Citigo (NF1);2011;2020
+Rapid (NH3);2012;2019
+Scala (NW1);2019;
+Octavia I (1U2);1996;2010
+Octavia II (1Z3);2004;2013
+Octavia III (5E3);2012;2020
+Octavia IV (NX3);2019;
+Superb I (3U4);2001;2008
+Superb II (3T4);2008;2015
+Superb III (3V3);2015;2023
+Superb IV (3Y);2023;
+Roomster (5J);2006;2015
+Yeti (5L);2009;2017
+Kamiq (NW4);2019;
+Karoq (NU7);2017;
+Kodiaq (NS7);2016;2023
+Kodiaq II (PS7);2024;
+Enyaq;2020;
+Elroq;2024;
+
+# Tesla
+Model S;2012;
+Model X;2015;
+Model 3;2017;
+Model Y;2020;
+
+# Toyota
+iQ;2009;2015
+Aygo I;2005;2014
+Aygo II;2014;2022
+Aygo X;2022;
+Yaris I (P1);1999;2005
+Yaris II (P9);2005;2011
+Yaris III (P13);2011;2020
+Yaris IV (P21);2020;
+Yaris Cross;2021;
+Urban Cruiser;2009;2014
+Corolla (E11);1997;2002
+Corolla (E12);2001;2007
+Corolla (E15);2006;2013
+Corolla (E18);2013;2019
+Corolla (E21);2019;
+Corolla Verso;2004;2009
+Auris I (E15);2006;2012
+Auris II (E18);2012;2019
+Avensis (T22);1997;2003
+Avensis (T25);2003;2008
+Avensis (T27);2008;2018
+Verso;2009;2018
+Prius II;2003;2009
+Prius III;2009;2015
+Prius IV;2015;2022
+Camry (XV70);2019;
+C-HR I;2016;2023
+C-HR II;2023;
+RAV4 II;2000;2005
+RAV4 III;2005;2012
+RAV4 IV;2012;2018
+RAV4 V;2018;
+bZ4X;2022;
+GT86;2012;2021
+Land Cruiser (J120);2002;2009
+Land Cruiser (J150);2009;2024
+Land Cruiser (J250);2024;
+Hilux VII;2005;2015
+Hilux VIII;2015;
+Proace City;2019;
+Proace I;2013;2016
+Proace II;2016;
+
+# Volkswagen
+Lupo (6X1);1998;2005
+Fox (5Z1);2005;2011
+up! (121, 122);2011;2023
+Polo II (86C);1981;1994
+Polo III (6N1);1994;1999
+Polo III (6N2);1999;2001
+Polo IV (9N);2001;2009
+Polo V (6R, 6C);2009;2017
+Polo VI (AW1);2017;
+Golf II (19E, 1G1);1983;1992
+Golf III (1H1);1991;1998
+Golf IV (1J1);1997;2005
+Golf V (1K1);2003;2009
+Golf VI (5K1);2008;2013
+Golf VII (5G1);2012;2020
+Golf VIII (CD1);2019;
+Golf Plus (5M1, 521);2005;2014
+Golf Sportsvan (AM1);2014;2020
+Vento (1H2);1991;1998
+Bora (1J2);1998;2005
+Jetta III (1K2);2005;2010
+Jetta IV (162, 163);2010;2018
+New Beetle (9C1);1998;2010
+Beetle (5C1);2011;2019
+Scirocco III (137);2008;2017
+Corrado (53I);1988;1995
+Eos (1F7);2006;2015
+Passat B3 / B4 (3A2, 35I);1988;1997
+Passat B5 (3B2);1996;2000
+Passat B5.5 (3B3);2000;2005
+Passat B6 (3C2);2005;2010
+Passat B7 (362);2010;2015
+Passat B8 (3G2);2014;2023
+Passat B9 (CJ5);2024;
+Passat CC (357);2008;2012
+CC (358);2011;2016
+Arteon (3H7);2017;
+Touran I (1T1, 1T2);2003;2010
+Touran I (1T3);2010;2015
+Touran II (5T1);2015;
+Sharan I (7M8);1995;2010
+Sharan II (7N1);2010;2022
+T-Cross (C11);2019;
+Taigo (CS1);2021;
+T-Roc (A11);2017;
+Tiguan I (5N);2007;2016
+Tiguan II (AD1);2016;2024
+Tiguan III (CT1);2024;
+Touareg I (7LA);2002;2010
+Touareg II (7P5);2010;2018
+Touareg III (CR7);2018;
+ID.3;2020;
+ID.4;2020;
+ID.5;2021;
+ID.7;2023;
+ID. Buzz;2022;
+Caddy II (9K);1995;2004
+Caddy III (2KA);2004;2015
+Caddy IV (SAA);2015;2020
+Caddy V (SBA);2020;
+Transporter T4 (70X);1990;2003
+Transporter T5 (7H);2003;2015
+Transporter T6 (SG);2015;2019
+Transporter T6.1 (SH);2019;
+Transporter T7;2024;
+Crafter I (2E);2006;2016
+Crafter II (SY);2016;
+Amarok I (2H);2010;2020
+Amarok II;2022;
+
+# Volvo
+S40 I;1995;2004
+S40 II;2004;2012
+V40 I;1995;2004
+V40 II;2012;2019
+V50;2004;2012
+C30;2006;2013
+S60 I;2000;2010
+S60 II;2010;2018
+S60 III;2018;2024
+V60 I;2010;2018
+V60 II;2018;
+S80 I;1998;2006
+S80 II;2006;2016
+S90 II;2016;
+V70 II;2000;2007
+V70 III;2007;2016
+V90 II;2016;
+XC40;2017;
+C40;2021;2024
+EX30;2023;
+XC60 I;2008;2017
+XC60 II;2017;
+XC70 II;2007;2016
+XC90 I;2002;2014
+XC90 II;2014;
+EX90;2024;
+
+# Zastava
+101 / 128 / Skala;1971;2008
+Yugo 45 / 55 / 60 / Koral;1980;2008
+Florida;1988;2008
+Zastava 10;2006;2008
+`;
+
+function parseCatalog() {
+  const makes = [];
+  let current = null;
+  for (const raw of DATA.split('\n')) {
+    const line = raw.trim();
+    if (!line) continue;
+    if (line.startsWith('# ')) {
+      current = { name: line.slice(2).trim(), models: [] };
+      makes.push(current);
+      continue;
+    }
+    const [name, from, to] = line.split(';').map((s) => s.trim());
+    current.models.push({ name, year_from: from ? Number(from) : null, year_to: to ? Number(to) : null });
+  }
+  return makes;
+}
+
+module.exports = { parseCatalog };

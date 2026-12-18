@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+  <defs>
+    <radialGradient id="a" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="#f3f5f8"/><stop offset="1" stop-color="#9aa4b0"/></radialGradient>
+  </defs>
+  <ellipse cx="200" cy="360" rx="150" ry="13" fill="#000" opacity=".08"/>
+  <path d="M70 120 Q60 60 120 50 L290 60 Q350 70 340 140 L330 260 Q320 330 250 330 H140 Q70 330 66 260 Z" fill="url(#a)" stroke="#6b7480" stroke-width="3"/>
+  <g fill="#f4f6f9" stroke="#6b7480" stroke-width="3">
+    <circle cx="100" cy="90" r="12"/><circle cx="310" cy="100" r="12"/><circle cx="300" cy="290" r="12"/><circle cx="104" cy="290" r="12"/>
+  </g>
+  <circle cx="205" cy="190" r="92" fill="#4a525b"/>
+  <g transform="translate(205 190)" fill="#2b5fb4">
+    <path d="M0 -12 Q40 -70 78 -40 Q40 -30 12 0 Z"/>
+    <path d="M0 -12 Q40 -70 78 -40 Q40 -30 12 0 Z" transform="rotate(60)"/>
+    <path d="M0 -12 Q40 -70 78 -40 Q40 -30 12 0 Z" transform="rotate(120)"/>
+    <path d="M0 -12 Q40 -70 78 -40 Q40 -30 12 0 Z" transform="rotate(180)"/>
+    <path d="M0 -12 Q40 -70 78 -40 Q40 -30 12 0 Z" transform="rotate(240)"/>
+    <path d="M0 -12 Q40 -70 78 -40 Q40 -30 12 0 Z" transform="rotate(300)"/>
+  </g>
+  <circle cx="205" cy="190" r="20" fill="#c9d1db" stroke="#3a4049" stroke-width="3"/>
+  <path d="M205 330 v16" stroke="#1d2024" stroke-width="10"/>
+</svg>
