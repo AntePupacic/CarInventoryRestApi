@@ -1,5 +1,10 @@
 import { Body, Controller, Delete, Get, Param, ParseIntPipe, Post, Put } from '@nestjs/common';
 import { ApiBearerAuth, ApiProperty, ApiPropertyOptional, ApiTags } from '@nestjs/swagger';
+import * as fs from 'fs';
+import * as path from 'path';
+import { AuthUser, CurrentUser } from '../../auth/decorators';
+import { AppPaths } from '../../common/app-paths';
+import { PartsService } from '../parts/parts.service';
 import { CategoriesService } from './categories.service';
 
 class CategoryDto {
@@ -21,7 +26,7 @@ class AttributeDto {
 @ApiBearerAuth()
 @Controller('categories')
 export class CategoriesController {
-  constructor(private readonly svc: CategoriesService) {}
+  constructor(private readonly svc: CategoriesService, private readonly parts: PartsService, private readonly paths: AppPaths) {}
 
   @Get()
   list() {
@@ -38,9 +43,18 @@ export class CategoriesController {
     return { id: await this.svc.saveCategory({ ...d, id }) };
   }
 
+  /** Pregled onoga što bi brisanje kategorije obrisalo (podkategorije, dijelovi, zaliha, vrijednost). */
+  @Get(':id/delete-preview')
+  deletePreview(@Param('id', ParseIntPipe) id: number) {
+    return this.parts.categoryDeletePreview(id);
+  }
+
+  /** Briše kategoriju sa svim podkategorijama i svim dijelovima u njima. */
   @Delete(':id')
-  remove(@Param('id', ParseIntPipe) id: number) {
-    return this.svc.deleteCategory(id);
+  async remove(@Param('id', ParseIntPipe) id: number, @CurrentUser() u: AuthUser) {
+    const { deletedParts, images } = await this.parts.deleteCategoryTree(id, u.username);
+    for (const image of images) fs.rm(path.join(this.paths.imagesDir, path.basename(image)), { force: true }, () => undefined);
+    return { deletedParts };
   }
 
   @Get(':id/path')

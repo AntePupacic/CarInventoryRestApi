@@ -37,13 +37,6 @@ export class CategoriesService {
     return id(await this.db.run('INSERT INTO categories (name, parent_id, sort_order) VALUES (?, ?, ?)', name, parent, order));
   }
 
-  async deleteCategory(categoryId: number) {
-    const n = (await this.db.get(`SELECT COUNT(*) AS n FROM parts WHERE category_id IN (${SUBTREE})`, categoryId)).n;
-    if (n > 0) throw new ConflictException(`Kategorija (ili njene podkategorije) sadrži ${n} dijelova. Premjestite ili obrišite dijelove prije brisanja.`);
-    await this.db.run('DELETE FROM categories WHERE id = ?', categoryId);
-    return true;
-  }
-
   /** Atributi koji vrijede za kategoriju – vlastiti + naslijeđeni od nadređenih kategorija */
   async effectiveAttributes(categoryId: number) {
     if (!categoryId) return [];

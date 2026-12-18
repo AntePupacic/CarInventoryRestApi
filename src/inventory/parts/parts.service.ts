@@ -281,6 +281,46 @@ export class PartsService {
     return { image: p.image && !stillUsed ? (p.image as string) : null };
   }
 
+  /** Što bi se obrisalo s kategorijom (za upozorenje prije brisanja). */
+  async categoryDeletePreview(categoryId: number) {
+    const cat = await this.db.get('SELECT name FROM categories WHERE id = ?', categoryId);
+    if (!cat) throw new NotFoundException('Kategorija nije pronađena.');
+    const subs = (await this.db.get(`SELECT COUNT(*)::int - 1 AS n FROM (${SUBTREE}) s`, categoryId)).n;
+    const r = await this.db.get(`SELECT COUNT(*)::int AS parts, COALESCE(SUM(quantity), 0)::float AS quantity,
+      COALESCE(SUM(quantity * price), 0)::float AS value,
+      COUNT(*) FILTER (WHERE quantity > 0)::int AS in_stock, COUNT(*) FILTER (WHERE show_on_web)::int AS on_web
+      FROM parts WHERE category_id IN (${SUBTREE})`, categoryId);
+    return { name: cat.name as string, subcategories: Number(subs), parts: r.parts, quantity: r.quantity, value: r.value, in_stock: r.in_stock, on_web: r.on_web };
+  }
+
+  /**
+   * Briše kategoriju, sve njene podkategorije i sve dijelove u njima (jedna transakcija).
+   * Povijest zalihe ostaje: preostala količina svakog dijela bilježi se kao otpis.
+   * Vraća broj obrisanih dijelova i nazive slika koje više ne koristi nijedan dio.
+   */
+  async deleteCategoryTree(categoryId: number, username: string) {
+    const cat = await this.db.get('SELECT name FROM categories WHERE id = ?', categoryId);
+    if (!cat) throw new NotFoundException('Kategorija nije pronađena.');
+    const parts: { id: number; image: string | null; quantity: number }[] = await this.db.all(
+      `SELECT id, image, quantity FROM parts WHERE category_id IN (${SUBTREE})`, categoryId);
+    await this.db.tx(async () => {
+      for (const p of parts) {
+        if (p.quantity) {
+          await this.db.run('UPDATE parts SET quantity = 0 WHERE id = ?', p.id);
+          await this.stock.addMovement(p.id, -p.quantity, 'adjust', `Dio obrisan (obrisana kategorija „${cat.name}”)`, username);
+        }
+      }
+      await this.db.run(`DELETE FROM parts WHERE category_id IN (${SUBTREE})`, categoryId);
+      // podkategorije i veze s karakteristikama brišu se kaskadno
+      await this.db.run('DELETE FROM categories WHERE id = ?', categoryId);
+    });
+    const images: string[] = [];
+    for (const img of new Set(parts.map((p) => p.image).filter((x): x is string => !!x))) {
+      if (!(await this.db.get('SELECT 1 AS x FROM parts WHERE image = ? LIMIT 1', img))) images.push(img);
+    }
+    return { deletedParts: parts.length, images };
+  }
+
   /** Brza promjena prikaza na webu (bez slanja cijelog dijela) */
   async setShowOnWeb(partId: number, value: unknown) {
     const v = toBool(value);
