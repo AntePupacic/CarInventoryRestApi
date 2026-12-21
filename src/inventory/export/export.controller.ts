@@ -1,6 +1,7 @@
 import { Body, Controller, Get, HttpCode, Post, Query, Res } from '@nestjs/common';
 import { ApiBearerAuth, ApiProduces, ApiPropertyOptional, ApiTags } from '@nestjs/swagger';
 import type { Response } from 'express';
+import { MinRole } from '../../auth/decorators';
 import { toPartFilter } from '../../common/query';
 import { PartFilterDto } from '../parts/parts.controller';
 import { PartsService } from '../parts/parts.service';
@@ -44,6 +45,7 @@ export class ExportController {
   constructor(private readonly parts: PartsService, private readonly stock: StockService) {}
 
   @Post('parts')
+  @MinRole('viewer')
   @HttpCode(200)
   @ApiProduces(XLSX)
   async exportParts(@Body() d: ExportPartsDto, @Res() res: Response) {
@@ -59,6 +61,7 @@ export class ExportController {
   }
 
   @Post('stock-movements')
+  @MinRole('viewer')
   @HttpCode(200)
   @ApiProduces(XLSX)
   async exportMovements(@Body() d: ExportMovementsDto, @Res() res: Response) {

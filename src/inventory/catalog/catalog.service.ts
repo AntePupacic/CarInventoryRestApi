@@ -54,14 +54,16 @@ export class CatalogService {
         this.logger.log('Prazna baza – punim demo podacima (seed)…');
         await seed({ run: (sql: string, ...p: unknown[]) => this.db.run(sql, ...p), id });
       }
-      // Prvi korisnik
+      // Prvi korisnik (administrator)
       if ((await this.db.get('SELECT COUNT(*) AS n FROM users')).n === 0) {
-        await this.db.run('INSERT INTO users (username, password_hash) VALUES (?, ?)', 'bogdan', hashPassword('bogdan123'));
+        await this.db.run(`INSERT INTO users (username, password_hash, role) VALUES (?, ?, 'admin')`, 'bogdan', hashPassword('bogdan123'));
         this.logger.warn('Kreiran prvi korisnik bogdan / bogdan123 – promijenite lozinku!');
       }
-      // Administrator je samo korisnik bogdan (jedini smije upravljati korisnicima)
-      await this.db.run(`UPDATE users SET is_admin = (lower(username) = 'bogdan')
-        WHERE is_admin IS DISTINCT FROM (lower(username) = 'bogdan')`);
+      // Uloge mijenja administrator u aplikaciji; ako aktivnog administratora nema, to postaje bogdan (da se ne izgubi pristup)
+      if (!(await this.db.get(`SELECT 1 AS x FROM users WHERE role = 'admin' AND is_active`))) {
+        const r = await this.db.run(`UPDATE users SET role = 'admin', is_active = true WHERE lower(username) = 'bogdan'`);
+        if (r.rowCount) this.logger.warn('Nije bilo aktivnog administratora – korisnik bogdan je postavljen za administratora.');
+      }
       if (!(await this.meta('vehicle_catalog_imported'))) {
         this.logger.log(`Katalog vozila: ${JSON.stringify(await this.importVehicleCatalog())}`);
         await this.setMeta('vehicle_catalog_imported', '1');

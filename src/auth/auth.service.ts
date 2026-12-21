@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException, HttpException, HttpStatus, Inje
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { DatabaseService } from '../database/database.service';
+import { isRole, Role } from './decorators';
 import { DUMMY_HASH, hashPassword, randomToken, sha256, verifyPassword } from './password';
 
 const MAX_FAILS = 5; // nakon 5 neuspjelih pokušaja…
@@ -67,7 +68,7 @@ export class AuthService {
     const prev = u.last_login;
     await this.db.run('UPDATE users SET last_login = LOCALTIMESTAMP(0), failed_attempts = 0, locked_until = NULL WHERE id = ?', u.id);
     const tokens = await this.issueTokens(u, client);
-    return { ...tokens, user: { ...tokens.user, last_login: prev, is_admin: !!u.is_admin } };
+    return { ...tokens, user: { ...tokens.user, last_login: prev, role: u.role, is_admin: u.role === 'admin' } };
   }
 
   /** Zamjena refresh tokena za novi par (rotacija). Ponovna upotreba starog tokena opoziva sve sesije korisnika. */
@@ -116,7 +117,7 @@ export class AuthService {
   }
 
   async me(userId: number) {
-    return this.db.get('SELECT id, username, is_admin, created_at, last_login FROM users WHERE id = ?', userId);
+    return this.db.get(`SELECT id, username, role, (role = 'admin') AS is_admin, created_at, last_login FROM users WHERE id = ?`, userId);
   }
 
   async changePassword(userId: number, currentPassword: string, newPassword: string, client: ClientInfo) {
@@ -135,27 +136,56 @@ export class AuthService {
     return this.issueTokens(u, client);
   }
 
-  // ---------- korisnici (upravlja njima samo administrator – provjera u UsersController) ----------
+  // ---------- korisnici (upravlja njima samo administrator – @MinRole('admin') na UsersController) ----------
   async listUsers() {
-    return this.db.all('SELECT id, username, is_active, is_admin, created_at, last_login FROM users ORDER BY lower(username)');
+    return this.db.all(`SELECT id, username, is_active, role, (role = 'admin') AS is_admin, created_at, last_login FROM users ORDER BY lower(username)`);
   }
 
-  async createUser(username: string, password: string) {
+  async createUser(username: string, password: string, role: unknown = 'worker') {
+    if (!isRole(role)) throw new BadRequestException('Nepoznata uloga (admin, worker ili viewer).');
     username = String(username || '').trim();
     if (!username) throw new BadRequestException('Korisničko ime je obavezno.');
     if (String(password || '').length < 6) throw new BadRequestException('Lozinka mora imati najmanje 6 znakova.');
     if (await this.db.get('SELECT 1 AS x FROM users WHERE lower(username) = lower(?)', username)) {
       throw new ConflictException('Korisnik s tim imenom već postoji.');
     }
-    const r = await this.db.run('INSERT INTO users (username, password_hash) VALUES (?, ?)', username, hashPassword(password));
-    return { id: r.lastInsertRowid, username };
+    const r = await this.db.run('INSERT INTO users (username, password_hash, role) VALUES (?, ?, ?)', username, hashPassword(password), role);
+    return { id: r.lastInsertRowid, username, role };
+  }
+
+  /** Promjena uloge. Admin ne može sam sebi oduzeti prava, a mora ostati barem jedan aktivni administrator. */
+  async setUserRole(actorId: number, userId: number, role: unknown) {
+    if (!isRole(role)) throw new BadRequestException('Nepoznata uloga (admin, worker ili viewer).');
+    if (actorId === userId && role !== 'admin') throw new BadRequestException('Ne možete sami sebi oduzeti administratorska prava.');
+    return this.db.tx(async () => {
+      await this.db.exec('SELECT pg_advisory_xact_lock(424243)'); // dvije istodobne promjene ne smiju ukloniti zadnjeg admina
+      const u = await this.db.get<{ role: Role }>('SELECT role FROM users WHERE id = ?', userId);
+      if (!u) throw new BadRequestException('Korisnik ne postoji.');
+      if (u.role === role) return true;
+      await this.db.run('UPDATE users SET role = ? WHERE id = ?', role, userId);
+      await this.assertActiveAdminLeft();
+      await this.revokeAll(userId); // korisnik se ponovno prijavljuje pa aplikacija odmah prikazuje nova prava
+      return true;
+    });
+  }
+
+  private async assertActiveAdminLeft() {
+    if (!(await this.db.get(`SELECT 1 AS x FROM users WHERE role = 'admin' AND is_active`))) {
+      throw new BadRequestException('Mora ostati barem jedan aktivni administrator.');
+    }
   }
 
   async setUserActive(actorId: number, userId: number, active: boolean) {
     if (actorId === userId && !active) throw new BadRequestException('Ne možete deaktivirati sami sebe.');
-    const r = await this.db.run('UPDATE users SET is_active = ?::boolean WHERE id = ?', active ? 'true' : 'false', userId);
-    if (!r.rowCount) throw new BadRequestException('Korisnik ne postoji.');
-    if (!active) await this.revokeAll(userId);
-    return true;
+    return this.db.tx(async () => {
+      await this.db.exec('SELECT pg_advisory_xact_lock(424243)');
+      const r = await this.db.run('UPDATE users SET is_active = ?::boolean WHERE id = ?', active ? 'true' : 'false', userId);
+      if (!r.rowCount) throw new BadRequestException('Korisnik ne postoji.');
+      if (!active) {
+        await this.assertActiveAdminLeft();
+        await this.revokeAll(userId);
+      }
+      return true;
+    });
   }
 }

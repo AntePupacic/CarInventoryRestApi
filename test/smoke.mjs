@@ -156,6 +156,37 @@ r = await call('GET', '/app/backup'); ok(r.status === 200 && r.data.slice(0, 5).
 r = await call('POST', '/users', { username: 'poc_user', password: 'tajna123' }); ok(r.status === 201 || r.status === 409, 'create user', r.data);
 r = await call('GET', '/users'); ok(r.data.some((u) => u.username === 'poc_user'), 'list users');
 const pu = r.data.find((u) => u.username === 'poc_user');
+
+// uloge: admin (sve), worker (novi dijelovi + količine), viewer (samo pregled)
+const me = (await call('GET', '/auth/me')).data;
+ok(me.role === 'admin', 'bogdan je admin', me.role);
+const roleUser = async (username, role) => {
+  await call('POST', '/users', { username, password: 'tajna123', role });
+  const u = (await call('GET', '/users')).data.find((x) => x.username === username);
+  if (u.role !== role) await call('PATCH', `/users/${u.id}/role`, { role });
+  if (!u.is_active) await call('PATCH', `/users/${u.id}/active`, { active: true });
+  const t = (await call('POST', '/auth/login', { username, password: 'tajna123' })).data.accessToken;
+  return { id: u.id, t };
+};
+const viewer = await roleUser('poc_viewer', 'viewer');
+const worker = await roleUser('poc_worker', 'worker');
+const somePart = (await call('GET', '/parts?limit=1')).data.rows[0].id;
+r = await call('GET', '/parts?limit=1', null, { token: viewer.t }); ok(r.status === 200, 'viewer: GET /parts');
+r = await call('POST', '/parts/search', { limit: 1 }, { token: viewer.t }); ok(r.status === 200 || r.status === 201, 'viewer: POST /parts/search', r.status);
+r = await call('POST', `/parts/${somePart}/stock/adjust`, { delta: 1 }, { token: viewer.t }); ok(r.status === 403, 'viewer: promjena količine -> 403', r.status);
+r = await call('POST', '/parts', { name: 'x', category_id: 1 }, { token: viewer.t }); ok(r.status === 403, 'viewer: novi dio -> 403', r.status);
+r = await call('GET', '/users', null, { token: viewer.t }); ok(r.status === 403, 'viewer: popis korisnika -> 403', r.status);
+r = await call('POST', `/parts/${somePart}/stock/adjust`, { delta: 1, note: 'smoke' }, { token: worker.t }); ok(r.status === 201 || r.status === 200, 'worker: ulaz +1', r.data);
+r = await call('POST', `/parts/${somePart}/stock/adjust`, { delta: -1, note: 'smoke' }, { token: worker.t }); ok(r.status === 201 || r.status === 200, 'worker: izlaz -1', r.data);
+r = await call('PUT', `/parts/${somePart}`, { name: 'x' }, { token: worker.t }); ok(r.status === 403, 'worker: uređivanje dijela -> 403', r.status);
+r = await call('DELETE', `/parts/${somePart}`, null, { token: worker.t }); ok(r.status === 403, 'worker: brisanje dijela -> 403', r.status);
+r = await call('POST', '/categories', { name: 'x' }, { token: worker.t }); ok(r.status === 403, 'worker: konfiguracija kategorija -> 403', r.status);
+r = await call('PATCH', `/users/${viewer.id}/role`, { role: 'admin' }, { token: worker.t }); ok(r.status === 403, 'worker: promjena uloge -> 403', r.status);
+r = await call('PATCH', `/users/${viewer.id}/role`, { role: 'superuser' }); ok(r.status === 400, 'nepoznata uloga -> 400', r.status);
+r = await call('PATCH', `/users/${me.id}/role`, { role: 'viewer' }); ok(r.status === 400, 'admin si ne može oduzeti prava -> 400', r.data.message);
+r = await call('PATCH', `/users/${viewer.id}/role`, { role: 'worker' }); ok(r.data?.success === true, 'admin mijenja ulogu viewer -> worker');
+r = await call('GET', '/auth/me', null, { token: viewer.t }); ok(r.status === 401, 'nakon promjene uloge stari token -> 401', r.status);
+await call('PATCH', `/users/${viewer.id}/role`, { role: 'viewer' });
 r = await call('POST', '/auth/login', { username: 'poc_user', password: 'tajna123' }); let t2 = r.data.accessToken; ok(!!t2, 'login drugi korisnik');
 r = await call('POST', '/auth/change-password', { currentPassword: 'tajna123', newPassword: 'nova1234' }, { token: t2 }); ok(r.status === 200 && r.data.accessToken, 'change password', r.data.message);
 await new Promise((s) => setTimeout(s, 1100));

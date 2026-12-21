@@ -1,6 +1,6 @@
 import { Body, Controller, Delete, Get, Param, ParseIntPipe, Post, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiProperty, ApiPropertyOptional, ApiQuery, ApiTags } from '@nestjs/swagger';
-import { AuthUser, CurrentUser } from '../../auth/decorators';
+import { AuthUser, CurrentUser, MinRole } from '../../auth/decorators';
 import { DonorVehiclesService } from './donor-vehicles.service';
 
 class DonorVehicleDto {
@@ -55,6 +55,7 @@ export class DonorVehiclesController {
 
   /** Unos vozila za dijelove, npr. { "vehicle": "vw 7 1.6tdi", "vin": "...", "year": 2015, "mileage_km": 210000, "price": 1500 } */
   @Post()
+  @MinRole('worker')
   create(@Body() d: DonorVehicleDto, @CurrentUser() u: AuthUser) {
     return this.svc.create({ ...(d || {}) }, u.username);
   }
@@ -66,6 +67,7 @@ export class DonorVehiclesController {
 
   /** Dio skinut s vozila (novi dio ili { partId } postojećeg) */
   @Post(':id/parts')
+  @MinRole('worker')
   addPart(@Param('id', ParseIntPipe) id: number, @Body() d: HarvestedPartDto, @CurrentUser() u: AuthUser) {
     return this.svc.addPart(id, { ...(d || {}) } as any, u.username);
   }

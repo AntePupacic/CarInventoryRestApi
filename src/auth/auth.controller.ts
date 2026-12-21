@@ -1,8 +1,8 @@
-import { Body, Controller, ForbiddenException, Get, HttpCode, Param, ParseIntPipe, Patch, Post, Req } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, ParseIntPipe, Patch, Post, Req } from '@nestjs/common';
 import { ApiBearerAuth, ApiProperty, ApiPropertyOptional, ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { AuthService, ClientInfo } from './auth.service';
-import { AuthUser, CurrentUser, Public } from './decorators';
+import { AuthUser, CurrentUser, MinRole, Public, ROLES } from './decorators';
 
 class LoginDto {
   @ApiProperty({ example: 'bogdan' }) username: string;
@@ -22,17 +22,16 @@ class ChangePasswordDto {
 class CreateUserDto {
   @ApiProperty() username: string;
   @ApiProperty({ minLength: 6 }) password: string;
+  @ApiPropertyOptional({ enum: ROLES, default: 'worker' }) role?: string;
+}
+class SetRoleDto {
+  @ApiProperty({ enum: ROLES }) role: string;
 }
 class SetActiveDto {
   @ApiProperty() active: boolean;
 }
 
 const client = (req: Request): ClientInfo => ({ ip: req.ip, userAgent: req.headers['user-agent'] });
-
-/** Upravljanje korisnicima smije samo administrator. */
-function requireAdmin(u: AuthUser) {
-  if (!u?.isAdmin) throw new ForbiddenException('Samo administrator može upravljati korisnicima.');
-}
 
 @ApiTags('auth')
 @Controller('auth')
@@ -54,6 +53,7 @@ export class AuthController {
   }
 
   @ApiBearerAuth()
+  @MinRole('viewer')
   @Post('logout')
   @HttpCode(200)
   logout(@CurrentUser() u: AuthUser, @Body() d: LogoutDto) {
@@ -67,6 +67,7 @@ export class AuthController {
   }
 
   @ApiBearerAuth()
+  @MinRole('viewer')
   @Post('change-password')
   @HttpCode(200)
   changePassword(@CurrentUser() u: AuthUser, @Body() d: ChangePasswordDto, @Req() req: Request) {
@@ -74,27 +75,31 @@ export class AuthController {
   }
 }
 
+/** Upravljanje korisnicima i ulogama smije samo administrator (i za čitanje). */
 @ApiTags('users')
 @ApiBearerAuth()
+@MinRole('admin')
 @Controller('users')
 export class UsersController {
   constructor(private readonly auth: AuthService) {}
 
   @Get()
-  list(@CurrentUser() u: AuthUser) {
-    requireAdmin(u);
+  list() {
     return this.auth.listUsers();
   }
 
   @Post()
-  create(@CurrentUser() u: AuthUser, @Body() d: CreateUserDto) {
-    requireAdmin(u);
-    return this.auth.createUser(d?.username, d?.password);
+  create(@Body() d: CreateUserDto) {
+    return this.auth.createUser(d?.username, d?.password, d?.role ?? 'worker');
+  }
+
+  @Patch(':id/role')
+  setRole(@CurrentUser() u: AuthUser, @Param('id', ParseIntPipe) id: number, @Body() d: SetRoleDto) {
+    return this.auth.setUserRole(u.id, id, d?.role);
   }
 
   @Patch(':id/active')
   setActive(@CurrentUser() u: AuthUser, @Param('id', ParseIntPipe) id: number, @Body() d: SetActiveDto) {
-    requireAdmin(u);
     return this.auth.setUserActive(u.id, id, !!d?.active);
   }
 }

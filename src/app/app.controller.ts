@@ -7,6 +7,7 @@ import { spawn } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { diskStorage } from 'multer';
+import { MinRole } from '../auth/decorators';
 import { AppPaths } from '../common/app-paths';
 
 const IMAGE_EXT = /\.(jpe?g|png|webp|gif|svg)$/i;
@@ -28,6 +29,7 @@ export class AppController {
 
   /** Učitavanje slike dijela (multipart, polje "file"); vraća naziv datoteke za PartDto.image */
   @Post('images')
+  @MinRole('worker')
   @ApiConsumes('multipart/form-data')
   @ApiBody({ schema: { type: 'object', properties: { file: { type: 'string', format: 'binary' } } } })
   @UseInterceptors(FileInterceptor('file', {
@@ -54,6 +56,7 @@ export class AppController {
 
   /** Sigurnosna kopija baze (pg_dump, custom format – vraća se pg_restore-om) */
   @Get('app/backup')
+  @MinRole('admin')
   backup(@Res() res: Response) {
     const bin = this.config.get('PG_DUMP_PATH', 'pg_dump');
     const p = spawn(bin, ['-Fc', '--no-owner',

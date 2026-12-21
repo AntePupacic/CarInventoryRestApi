@@ -2,7 +2,7 @@ import { Body, Controller, Delete, Get, Param, ParseIntPipe, Patch, Post, Put, Q
 import { ApiBearerAuth, ApiProperty, ApiPropertyOptional, ApiQuery, ApiTags } from '@nestjs/swagger';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { AuthUser, CurrentUser } from '../../auth/decorators';
+import { AuthUser, CurrentUser, MinRole } from '../../auth/decorators';
 import { toPartFilter } from '../../common/query';
 import { AppPaths } from '../../common/app-paths';
 import { StockService } from '../stock/stock.service';
@@ -86,6 +86,7 @@ export class PartsController {
 
   /** Isto kao GET /parts, ali filter u tijelu (pogodno za attrFilters) */
   @Post('search')
+  @MinRole('viewer')
   searchPost(@Body() f: PartFilterDto) {
     return this.parts.searchParts(toPartFilter(f || {}));
   }
@@ -97,6 +98,7 @@ export class PartsController {
   }
 
   @Post('facets')
+  @MinRole('viewer')
   facetsPost(@Body() f: PartFilterDto) {
     return this.parts.getFacets(toPartFilter(f || {}));
   }
@@ -111,7 +113,9 @@ export class PartsController {
     return this.parts.getPart(id);
   }
 
+  /** Novi dio smije dodati i djelatnik; uređivanje i brisanje postojećeg samo admin */
   @Post()
+  @MinRole('worker')
   async create(@Body() d: PartDto, @CurrentUser() u: AuthUser) {
     return { id: await this.parts.savePart({ ...d, id: undefined }, u.username) };
   }
@@ -136,11 +140,13 @@ export class PartsController {
 
   // ---------- zaliha ----------
   @Post(':id/stock/adjust')
+  @MinRole('worker')
   adjust(@Param('id', ParseIntPipe) id: number, @Body() d: AdjustDto, @CurrentUser() u: AuthUser) {
     return this.stock.adjustStock(id, d?.delta, d?.note, u.username);
   }
 
   @Post(':id/stock/count')
+  @MinRole('worker')
   count(@Param('id', ParseIntPipe) id: number, @Body() d: CountDto, @CurrentUser() u: AuthUser) {
     return this.stock.countStock(id, d?.counted, d?.note, u.username);
   }

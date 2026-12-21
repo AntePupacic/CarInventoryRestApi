@@ -176,8 +176,16 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS password_changed_at timestamptz NOT N
 ALTER TABLE users ADD COLUMN IF NOT EXISTS is_active           boolean NOT NULL DEFAULT true;
 -- verzija tokena: upisuje se u JWT; povećava se pri promjeni lozinke/deaktivaciji pa svi stari access tokeni odmah prestaju vrijediti
 ALTER TABLE users ADD COLUMN IF NOT EXISTS token_version       integer NOT NULL DEFAULT 0;
--- administrator: jedini smije dodavati korisnike i (de)aktivirati ih (postavlja se pri pokretanju – samo korisnik bogdan)
+-- (zastarjelo – zamijenjeno stupcem role; ostaje samo radi migracije postojećih baza)
 ALTER TABLE users ADD COLUMN IF NOT EXISTS is_admin            boolean NOT NULL DEFAULT false;
+-- uloga: admin (sve), worker (djelatnik: dodaje dijelove i mijenja količine), viewer (samo pregled).
+-- Migracija: dotadašnji administrator postaje admin, ostali postojeći korisnici radnici. Ulogu dalje mijenja admin u aplikaciji.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS role                text;
+UPDATE users SET role = CASE WHEN is_admin THEN 'admin' ELSE 'worker' END WHERE role IS NULL;
+ALTER TABLE users ALTER COLUMN role SET DEFAULT 'worker';
+ALTER TABLE users ALTER COLUMN role SET NOT NULL;
+ALTER TABLE users DROP CONSTRAINT IF EXISTS ck_users_role;
+ALTER TABLE users ADD CONSTRAINT ck_users_role CHECK (role IN ('admin', 'worker', 'viewer'));
 
 -- NOVO: refresh tokeni (sprema se samo SHA-256 hash). Odjava ih opoziva.
 CREATE TABLE IF NOT EXISTS refresh_tokens (

@@ -69,9 +69,9 @@ To uključuje i slike (`GET /api/images/:name`).
 | Promjena lozinke / deaktivacija / odjava sa svih uređaja | `users.token_version + 1`, pa svi ranije izdani access tokeni odmah prestaju vrijediti |
 | Pogađanje lozinke | nakon 5 neuspjelih pokušaja korisnik se zaključava na 30 s (`users.failed_attempts`, `locked_until`) |
 | Lozinke | scrypt sa soli, isti format kao u desktop aplikaciji (postojeći hashevi se mogu prenijeti) |
-| Administrator | samo korisnik **bogdan** (`users.is_admin`, postavlja se pri pokretanju). Jedini smije koristiti `GET/POST /users` i `PATCH /users/:id/active`, ostali dobivaju 403 |
+| Uloge | `users.role`: **admin** (sve: konfiguracija kategorija/karakteristika/proizvođača/vozila, uređivanje i brisanje dijelova, web prikaz, veze, uvoz, backup, korisnici), **worker** (djelatnik: pregled, novi dio, slika, ulaz/izlaz/inventura, vozila za dijelove i skidanje dijelova), **viewer** (samo pregled i izvoz u Excel). Provjera je u globalnom guardu: bez oznake GET smije svatko, a POST/PUT/PATCH/DELETE samo admin; iznimke su označene s `@MinRole('worker' \| 'viewer')`. Uloge mijenja admin (`PATCH /users/:id/role`) – korisnik se tada odjavljuje; mora ostati barem jedan aktivni admin, a admin ne može sam sebi oduzeti prava. Pri migraciji dotadašnji administrator postaje admin, ostali korisnici worker |
 
-Nove tablice i stupci u odnosu na SQLite: `refresh_tokens` te `users.failed_attempts`, `locked_until`, `password_changed_at`, `is_active`, `token_version` i `is_admin`.
+Nove tablice i stupci u odnosu na SQLite: `refresh_tokens` te `users.failed_attempts`, `locked_until`, `password_changed_at`, `is_active`, `token_version` i `role` (`is_admin` je zastario, ostaje samo radi migracije).
 
 ## Prijevod SQLite → PostgreSQL
 
@@ -96,7 +96,7 @@ Transakcije (`tx`) koriste `AsyncLocalStorage`, pa ugniježđeni pozivi rade unu
 | Desktop (`api.db(...)` / IPC) | REST |
 |---|---|
 | `auth:login` / `auth:logout` / `auth:me` / `auth:changePassword` | `POST /auth/login` · `POST /auth/logout` · `GET /auth/me` · `POST /auth/change-password` |
-| — (novo) | `POST /auth/refresh` · `GET/POST /users` · `PATCH /users/:id/active` |
+| — (novo) | `POST /auth/refresh` · `GET/POST /users` · `PATCH /users/:id/active` · `PATCH /users/:id/role` |
 | `listCategories` / `saveCategory` / `deleteCategory` | `GET /categories` · `POST /categories` · `PUT /categories/:id` · `DELETE /categories/:id` |
 | `categoryPath` | `GET /categories/:id/path` |
 | `effectiveAttributes` | `GET /categories/:id/effective-attributes` |
