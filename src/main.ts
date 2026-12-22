@@ -31,7 +31,6 @@ async function bootstrap() {
   if (swagger) {
     const doc = new DocumentBuilder()
       .setTitle('Auto dijelovi – Inventar API (POC)')
-      .setDescription('REST API prenesen iz Electron aplikacije CarInventoryApp. Prijava: POST /api/auth/login, zatim "Authorize" s accessToken.')
       .setVersion('0.1.0')
       .addBearerAuth()
       .build();
