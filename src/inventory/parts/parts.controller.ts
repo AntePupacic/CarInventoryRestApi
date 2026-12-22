@@ -43,6 +43,7 @@ export class PartFilterDto {
   @ApiPropertyOptional() vehicleTypeId?: number;
   @ApiPropertyOptional() vehicleModelId?: number;
   @ApiPropertyOptional() vehicleMakeId?: number;
+  @ApiPropertyOptional({ description: 'Id lokacije iz GET /locations; uz inStock samo dijelovi kojih na toj lokaciji ima' }) locationId?: number;
   @ApiPropertyOptional() lowStock?: boolean;
   @ApiPropertyOptional({ description: 'Samo dijelovi na zalihi (količina > 0)' }) inStock?: boolean;
   @ApiPropertyOptional({ description: 'Najniža cijena (uključivo)' }) priceMin?: number;
@@ -79,7 +80,7 @@ class RelationDto {
   @ApiPropertyOptional() note?: string;
 }
 
-const FILTER_QUERY = ['q', 'categoryId', 'manufacturerId', 'vehicleTypeId', 'vehicleModelId', 'vehicleMakeId', 'lowStock', 'inStock', 'priceMin', 'priceMax', 'showOnWeb', 'excludeId', 'attrFilters', 'sort', 'limit', 'offset'];
+const FILTER_QUERY = ['q', 'categoryId', 'manufacturerId', 'vehicleTypeId', 'vehicleModelId', 'vehicleMakeId', 'locationId', 'lowStock', 'inStock', 'priceMin', 'priceMax', 'showOnWeb', 'excludeId', 'attrFilters', 'sort', 'limit', 'offset'];
 const ApiPartFilterQuery = () => (target: any, key: string, desc: PropertyDescriptor) => {
   for (const name of FILTER_QUERY) {
     ApiQuery({ name, required: false, description: name === 'attrFilters' ? 'JSON, npr. {"9":["Ventiliran"]}' : undefined })(target, key, desc);

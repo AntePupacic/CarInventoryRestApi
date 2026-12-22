@@ -152,6 +152,12 @@ r = await call('PUT', `/parts/${lp}`, { name: 'POC lokacije', category_id: tsub,
 r = await call('PUT', `/parts/${lp}`, { name: 'POC lokacije', category_id: tsub }); L = await lget(); ok(r.status === 200 && L.quantity === 5 && L.locations.length === 2, 'izmjena bez količina ne dira zalihu', L.locations);
 r = await call('GET', '/parts?q=poc-x'); ok(r.data.total === 1, 'pretraga po lokaciji');
 r = await call('GET', '/locations'); const lx = r.data.find((l) => l.name === 'POC-X'); ok(lx?.quantity === 4 && lx.parts === 1, 'šifrarnik: nova lokacija dodana sama', lx);
+r = await call('GET', `/parts?locationId=${lx.id}`); ok(r.data.total === 1 && r.data.rows[0].id === lp, 'filter po lokaciji', r.data.total);
+r = await call('POST', '/parts/search', { locationId: lx.id, inStock: true }); ok(r.data.total === 1, 'filter po lokaciji + na zalihi');
+await call('POST', `/parts/${lp}/stock/count`, { counted: 0, location: 'POC-X' });
+r = await call('POST', '/parts/search', { locationId: lx.id, inStock: true }); ok(r.data.total === 0, 'na zalihi se gleda na odabranoj lokaciji');
+r = await call('POST', '/parts/search', { locationId: lx.id }); ok(r.data.total === 1, 'bez "na zalihi" vidi se i prazna');
+await call('POST', `/parts/${lp}/stock/count`, { counted: 4, location: 'POC-X' });
 r = await call('POST', '/locations', { name: 'poc-x' }); ok(r.status === 409, 'šifrarnik: dupli naziv -> 409', r.data.message);
 r = await call('PUT', `/locations/${lx.id}`, { name: 'POC-Y', note: 'hala' }); L = await lget(); ok(r.status === 200 && lq(L, 'POC-Y') === 4 && L.location.includes('POC-Y') && L.quantity === 5, 'šifrarnik: preimenovanje vrijedi za dijelove', L.location);
 r = await call('DELETE', `/locations/${lx.id}`); ok(r.status === 409, 'šifrarnik: brisanje lokacije sa zalihom -> 409', r.data.message);

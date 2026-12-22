@@ -28,6 +28,7 @@ export function toPartFilter(src: Record<string, any> = {}): PartFilter {
     vehicleTypeId: num(src.vehicleTypeId),
     vehicleModelId: num(src.vehicleModelId),
     vehicleMakeId: num(src.vehicleMakeId),
+    locationId: num(src.locationId),
     lowStock: bool(src.lowStock),
     inStock: bool(src.inStock),
     priceMin: num(src.priceMin),

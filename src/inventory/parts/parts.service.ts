@@ -11,6 +11,8 @@ export interface PartFilter {
   vehicleTypeId?: number;
   vehicleModelId?: number;
   vehicleMakeId?: number;
+  /** lokacija iz šifrarnika; uz inStock samo dijelovi kojih na njoj ima */
+  locationId?: number;
   lowStock?: boolean;
   /** samo dijelovi kojih ima na zalihi (quantity > 0) */
   inStock?: boolean;
@@ -97,6 +99,11 @@ export class PartsService {
         OR EXISTS (SELECT 1 FROM part_vehicles pv JOIN vehicle_types vt ON vt.id = pv.vehicle_type_id JOIN vehicle_models vm ON vm.id = vt.model_id
           WHERE pv.part_id = p.id AND vm.make_id = ?))`);
       p.push(f.vehicleMakeId, f.vehicleMakeId);
+    }
+    if (f.locationId) {
+      where.push(`EXISTS (SELECT 1 FROM part_locations pl JOIN locations lo ON lower(lo.name) = lower(pl.location)
+        WHERE pl.part_id = p.id AND lo.id = ?${f.inStock ? ' AND pl.quantity > 0' : ''})`);
+      p.push(f.locationId);
     }
     if (f.lowStock) where.push('p.quantity <= p.min_quantity');
     if (f.inStock) where.push('p.quantity > 0');

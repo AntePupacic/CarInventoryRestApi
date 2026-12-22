@@ -133,6 +133,7 @@ Isti dio može biti na više lokacija (tablica `part_locations`). `parts.quantit
 - `GET /api/parts/:id` vraća `locations: [{ id, location, quantity }]` (`location: ""` = bez lokacije).
 - `POST` / `PUT /api/parts` primaju cijeli popis u `locations`. Bez njega vrijede `quantity` i `location`, ali samo dok je dio na jednoj lokaciji.
 - Ulaz, izlaz i inventura primaju `location`. Obavezna je samo kad je dio na više lokacija, a kod ulaza i inventure može biti nova.
+- Filter dijelova prima `locationId`; uz `inStock=true` vraća samo dijelove kojih na toj lokaciji ima.
 - Premještaj ne mijenja ukupnu količinu, a u povijesti ima vrstu `transfer`.
 - Pri prvom pokretanju postojeća količina svakog dijela upisuje se na njegovu dosadašnju lokaciju.
 - Vozilo za dijelove uvijek je na jednoj lokaciji.
