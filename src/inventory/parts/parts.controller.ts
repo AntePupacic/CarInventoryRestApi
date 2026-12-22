@@ -12,6 +12,11 @@ class OeNumberDto {
   @ApiProperty({ example: '5Q0 698 151' }) oe_number: string;
   @ApiPropertyOptional({ example: 'VW' }) brand?: string;
 }
+class PartLocationDto {
+  @ApiPropertyOptional({ description: 'Id retka iz GET /parts/:id – potreban samo za promjenu naziva lokacije' }) id?: number;
+  @ApiProperty({ example: 'A-01-03', description: 'Prazno = bez lokacije' }) location: string;
+  @ApiProperty({ example: 3 }) quantity: number;
+}
 class PartDto {
   @ApiPropertyOptional({ example: '0 986 494 721' }) article_no?: string;
   @ApiProperty({ example: 'Kočione pločice, prednje' }) name: string;
@@ -22,7 +27,8 @@ class PartDto {
   @ApiPropertyOptional() price?: number;
   @ApiPropertyOptional({ description: 'Promjena količine se bilježi u povijesti zalihe' }) quantity?: number;
   @ApiPropertyOptional() min_quantity?: number;
-  @ApiPropertyOptional() location?: string;
+  @ApiPropertyOptional({ description: 'Za dio na jednoj lokaciji; za više lokacija koristiti locations' }) location?: string;
+  @ApiPropertyOptional({ type: [PartLocationDto], description: 'Količine po lokaciji (cijeli popis). Ako se pošalje, quantity i location se zanemaruju, a ukupna količina je zbroj.' }) locations?: PartLocationDto[];
   @ApiPropertyOptional({ nullable: true, description: 'Naziv datoteke iz POST /api/images' }) image?: string | null;
   @ApiPropertyOptional({ default: true, description: 'Prikaz na javnoj web stranici. Ako se ne pošalje, kod izmjene ostaje kako je bilo, a novi dio je vidljiv.' }) show_on_web?: boolean;
   @ApiPropertyOptional({ description: '{ attributeId: vrijednost }', example: { '3': 151.4 } }) attributes?: Record<string, unknown>;
@@ -53,10 +59,18 @@ class ShowOnWebDto {
 }
 class AdjustDto {
   @ApiProperty({ description: 'Pozitivno = ulaz, negativno = izlaz', example: 5 }) delta: number;
+  @ApiPropertyOptional({ description: 'Obavezno samo ako je dio na više lokacija; kod ulaza može biti nova' }) location?: string;
   @ApiPropertyOptional() note?: string;
 }
 class CountDto {
   @ApiProperty({ description: 'Prebrojana količina (inventura)', example: 12 }) counted: number;
+  @ApiPropertyOptional({ description: 'Lokacija koja je prebrojana; obavezno samo ako je dio na više lokacija' }) location?: string;
+  @ApiPropertyOptional() note?: string;
+}
+class TransferDto {
+  @ApiPropertyOptional({ example: 'A-01-03', description: 'Obavezno samo ako je dio na više lokacija' }) from?: string;
+  @ApiProperty({ example: 'Dvorište' }) to: string;
+  @ApiProperty({ example: 2 }) quantity: number;
   @ApiPropertyOptional() note?: string;
 }
 class RelationDto {
@@ -142,13 +156,20 @@ export class PartsController {
   @Post(':id/stock/adjust')
   @MinRole('worker')
   adjust(@Param('id', ParseIntPipe) id: number, @Body() d: AdjustDto, @CurrentUser() u: AuthUser) {
-    return this.stock.adjustStock(id, d?.delta, d?.note, u.username);
+    return this.stock.adjustStock(id, d?.delta, d?.note, u.username, d?.location);
   }
 
   @Post(':id/stock/count')
   @MinRole('worker')
   count(@Param('id', ParseIntPipe) id: number, @Body() d: CountDto, @CurrentUser() u: AuthUser) {
-    return this.stock.countStock(id, d?.counted, d?.note, u.username);
+    return this.stock.countStock(id, d?.counted, d?.note, u.username, d?.location);
+  }
+
+  /** Premještaj na drugu lokaciju (ukupna količina ostaje ista) */
+  @Post(':id/stock/transfer')
+  @MinRole('worker')
+  transfer(@Param('id', ParseIntPipe) id: number, @Body() d: TransferDto, @CurrentUser() u: AuthUser) {
+    return this.stock.transferStock(id, d || {}, u.username);
   }
 
   // ---------- veze ----------

@@ -54,4 +54,4 @@ export function parseAttr<T extends { options?: any }>(a: T): T & { options: str
 }
 
 export const RELATION_TYPES = ['alternative', 'kit', 'accessory', 'replaced_by'] as const;
-export const MOVEMENT_TYPES = ['initial', 'in', 'out', 'adjust', 'count'] as const;
+export const MOVEMENT_TYPES = ['initial', 'in', 'out', 'adjust', 'count', 'transfer'] as const;

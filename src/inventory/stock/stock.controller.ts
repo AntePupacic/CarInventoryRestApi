@@ -12,7 +12,7 @@ export class StockController {
   @Get()
   @ApiQuery({ name: 'from', required: false, description: 'YYYY-MM-DD' })
   @ApiQuery({ name: 'to', required: false, description: 'YYYY-MM-DD (uključivo)' })
-  @ApiQuery({ name: 'type', required: false, enum: ['initial', 'in', 'out', 'adjust', 'count'] })
+  @ApiQuery({ name: 'type', required: false, enum: ['initial', 'in', 'out', 'adjust', 'count', 'transfer'] })
   @ApiQuery({ name: 'partId', required: false })
   @ApiQuery({ name: 'categoryId', required: false })
   @ApiQuery({ name: 'q', required: false })

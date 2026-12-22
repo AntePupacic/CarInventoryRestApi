@@ -20,7 +20,7 @@ class ExportPartsDto {
 class MovementFilterDto {
   @ApiPropertyOptional({ description: 'YYYY-MM-DD' }) from?: string;
   @ApiPropertyOptional({ description: 'YYYY-MM-DD' }) to?: string;
-  @ApiPropertyOptional({ enum: ['initial', 'in', 'out', 'adjust', 'count'] }) type?: string;
+  @ApiPropertyOptional({ enum: ['initial', 'in', 'out', 'adjust', 'count', 'transfer'] }) type?: string;
   @ApiPropertyOptional() partId?: number;
   @ApiPropertyOptional() categoryId?: number;
   @ApiPropertyOptional() q?: string;

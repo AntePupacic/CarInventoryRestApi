@@ -41,6 +41,16 @@ async function buildWorkbook(data, description) {
     if (!oeByPart.has(o.part_id)) oeByPart.set(o.part_id, []);
     oeByPart.get(o.part_id).push(o.oe_number);
   }
+  const locByPart = new Map();
+  for (const l of data.locations || []) {
+    if (!locByPart.has(l.part_id)) locByPart.set(l.part_id, []);
+    locByPart.get(l.part_id).push(l);
+  }
+  // dio na više lokacija: "A-01-03 (3), Dvorište (2)"
+  const locationText = (p) => {
+    const list = (locByPart.get(p.id) || []).filter((l) => l.quantity > 0);
+    return list.length > 1 ? list.map((l) => `${l.location || 'Bez lokacije'} (${l.quantity})`).join(', ') : p.location || '';
+  };
   const vehCount = new Map();
   for (const v of data.vehicles) vehCount.set(v.part_id, (vehCount.get(v.part_id) || 0) + 1);
 
@@ -53,7 +63,7 @@ async function buildWorkbook(data, description) {
     { header: 'Naziv', key: 'name', width: 38 },
     { header: 'Kategorija', key: 'category', width: 40 },
     { header: 'EAN', key: 'ean', width: 16 },
-    { header: 'Lokacija', key: 'location', width: 11 },
+    { header: 'Lokacija', key: 'location', width: 18 },
     { header: 'Količina', key: 'quantity', width: 10 },
     { header: 'Min. zaliha', key: 'min_quantity', width: 10 },
     { header: 'Cijena (EUR)', key: 'price', width: 13, style: { numFmt: MONEY } },
@@ -79,7 +89,7 @@ async function buildWorkbook(data, description) {
       name: p.name,
       category: p.category_path,
       ean: p.ean || '',
-      location: p.location || '',
+      location: locationText(p),
       quantity: p.quantity,
       min_quantity: p.min_quantity,
       price: p.price,
@@ -114,6 +124,21 @@ async function buildWorkbook(data, description) {
     total.font = { bold: true };
     total.eachCell((c) => { c.border = { top: { style: 'medium' } }; });
   }
+
+  // ---------- List: Lokacije (jedan redak = jedan dio na jednoj lokaciji) ----------
+  const wl = wb.addWorksheet('Lokacije');
+  wl.columns = [
+    { header: 'Lokacija', key: 'location', width: 18 },
+    { header: 'Kataloški broj', key: 'article_no', width: 18 },
+    { header: 'Proizvođač', key: 'manufacturer', width: 16 },
+    { header: 'Naziv dijela', key: 'name', width: 36 },
+    { header: 'Količina', key: 'quantity', width: 10 },
+  ];
+  [...(data.locations || [])].sort((a, b) => a.location.localeCompare(b.location, 'hr', { numeric: true })).forEach((l) => {
+    const p = byId.get(l.part_id);
+    wl.addRow({ location: l.location || 'Bez lokacije', article_no: p.article_no || '', manufacturer: p.manufacturer_name || '', name: p.name, quantity: l.quantity });
+  });
+  styleSheet(wl);
 
   // ---------- List 2: Vozila ----------
   const wv = wb.addWorksheet('Vozila');
@@ -199,7 +224,7 @@ async function buildWorkbook(data, description) {
 }
 
 // ================= POVIJEST ZALIHA =================
-const MOVEMENT_LABEL = { initial: 'Početno stanje', in: 'Ulaz', out: 'Izlaz', adjust: 'Korekcija', count: 'Inventura' };
+const MOVEMENT_LABEL = { initial: 'Početno stanje', in: 'Ulaz', out: 'Izlaz', adjust: 'Korekcija', count: 'Inventura', transfer: 'Premještaj' };
 
 // rows: promjene kronološkim redom (db.exportMovementsData)
 async function buildMovementsWorkbook(rows, description) {
@@ -227,6 +252,9 @@ async function buildMovementsWorkbook(rows, description) {
     { header: 'Napomena', key: 'note', width: 30 },
     { header: 'Korisnik', key: 'user', width: 12 },
     { header: 'Dio obrisan', key: 'deleted', width: 9 },
+    { header: 'Lokacija', key: 'location', width: 18 },
+    { header: 'Na lokaciju', key: 'location_to', width: 18 },
+    { header: 'Premješteno (kom)', key: 'moved', width: 12 },
   ];
   const toDate = (s) => { const [d, t = '00:00:00'] = s.split(' '); const [y, mo, da] = d.split('-').map(Number); const [h, mi, se] = t.split(':').map(Number); return new Date(Date.UTC(y, mo - 1, da, h, mi, se)); };
   rows.forEach((m, i) => {
@@ -250,6 +278,9 @@ async function buildMovementsWorkbook(rows, description) {
       note: m.note || '',
       user: m.username || '',
       deleted: m.deleted ? 'Da' : '',
+      location: m.location || (m.type === 'transfer' ? 'Bez lokacije' : ''),
+      location_to: m.location_to || '',
+      moved: m.moved_qty,
     });
   });
   styleSheet(ws);

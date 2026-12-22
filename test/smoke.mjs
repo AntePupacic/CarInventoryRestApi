@@ -125,6 +125,44 @@ ok(r.status === 200 && r.data.length > 1000 && r.data.slice(0, 2).toString() ===
 r = await call('GET', `/export/parts?categoryId=${pads.id}`); ok(r.status === 200 && r.data.slice(0, 2).toString() === 'PK', 'export parts xlsx (GET)', r.headers.get('x-row-count'));
 r = await call('POST', '/export/stock-movements', { filter: { partId: tp } }); ok(r.status === 200 && r.data.slice(0, 2).toString() === 'PK', 'export movements xlsx', r.headers.get('x-row-count'));
 
+// količina po lokaciji
+r = await call('POST', '/parts', { name: 'POC lokacije', category_id: tsub, price: 2, locations: [{ location: 'POC-A', quantity: 3 }, { location: 'POC-B', quantity: 2 }] });
+const lp = r.data.id; ok(r.status === 201, 'dio na dvije lokacije', r.data);
+const lget = async () => (await call('GET', `/parts/${lp}`)).data;
+const lq = (p, n) => p.locations.find((l) => l.location === n)?.quantity;
+let L = await lget(); ok(L.quantity === 5 && L.location === 'POC-A, POC-B' && L.movements.length === 2 && L.movements[0].qty_after === 5, 'zbroj, popis i početno stanje po lokaciji', L.locations);
+r = await call('POST', `/parts/${lp}/stock/adjust`, { delta: 1 }); ok(r.status === 400, 'ulaz bez lokacije -> 400', r.data.message);
+r = await call('POST', `/parts/${lp}/stock/adjust`, { delta: 4, location: 'poc-a' }); ok(r.data.quantity === 9 && r.data.location_quantity === 7 && r.data.location === 'POC-A', 'ulaz na lokaciju (velika/mala slova)', r.data);
+r = await call('POST', `/parts/${lp}/stock/adjust`, { delta: -3, location: 'POC-B' }); ok(r.status === 400, 'izlaz veći od stanja lokacije -> 400', r.data.message);
+r = await call('POST', `/parts/${lp}/stock/adjust`, { delta: 1, location: 'POC-C' }); ok(r.data.quantity === 10, 'ulaz na novu lokaciju', r.data);
+r = await call('POST', `/parts/${lp}/stock/count`, { counted: 5, location: 'POC-A' }); ok(r.data.difference === -2 && r.data.quantity === 8, 'inventura lokacije', r.data);
+r = await call('POST', `/parts/${lp}/stock/transfer`, { from: 'POC-A', to: 'POC-B', quantity: 2, note: 'selidba' }); ok(r.data.quantity === 8, 'premještaj ne mijenja ukupno', r.data);
+L = await lget(); ok(lq(L, 'POC-A') === 3 && lq(L, 'POC-B') === 4 && L.movements[0].type === 'transfer' && L.movements[0].moved_qty === 2 && L.movements[0].delta === 0, 'stanje i povijest nakon premještaja', L.movements[0]);
+r = await call('POST', `/parts/${lp}/stock/transfer`, { from: 'POC-A', to: 'POC-B', quantity: 9 }); ok(r.status === 400, 'premještaj više nego što ima -> 400', r.data.message);
+r = await call('POST', `/parts/${lp}/stock/transfer`, { from: 'POC-A', to: 'poc-a', quantity: 1 }); ok(r.status === 400, 'premještaj na istu lokaciju -> 400');
+r = await call('POST', `/parts/${lp}/stock/transfer`, { from: 'POC-C', to: 'POC-A', quantity: 1 }); ok(r.data.locations.length === 2, 'ispražnjena lokacija nestaje', r.data.locations);
+r = await call('PUT', `/parts/${lp}`, { name: 'POC lokacije', category_id: tsub, quantity: 8, location: L.location }); ok(r.status === 400 || r.status === 200, 'stari oblik izmjene', r.status);
+L = await lget(); ok(L.quantity === 8 && L.locations.length === 2, 'stari oblik ne kvari lokacije', L.locations);
+r = await call('PUT', `/parts/${lp}`, { name: 'POC lokacije', category_id: tsub, quantity: 99, location: L.location }); ok(r.status === 400, 'stari oblik: promjena količine na više lokacija -> 400', r.data.message);
+const la = L.locations.find((l) => l.location === 'POC-A');
+r = await call('PUT', `/parts/${lp}`, { name: 'POC lokacije', category_id: tsub, locations: [{ id: la.id, location: 'POC-X', quantity: la.quantity }, { location: 'POC-B', quantity: 1 }] });
+const before = L.movements.length; L = await lget(); ok(L.quantity === 5 && lq(L, 'POC-X') === 4 && L.movements.length === before + 1 && L.movements[0].delta === -3, 'preimenovanje bez zapisa, promjena količine sa zapisom', L.movements[0]);
+r = await call('PUT', `/parts/${lp}`, { name: 'POC lokacije', category_id: tsub, locations: [{ location: 'a', quantity: 1 }, { location: 'A ', quantity: 1 }] }); ok(r.status === 400, 'dupla lokacija -> 400', r.data.message);
+r = await call('PUT', `/parts/${lp}`, { name: 'POC lokacije', category_id: tsub, locations: [{ location: 'a', quantity: -1 }] }); ok(r.status === 400, 'negativna količina -> 400', r.data.message);
+r = await call('PUT', `/parts/${lp}`, { name: 'POC lokacije', category_id: tsub }); L = await lget(); ok(r.status === 200 && L.quantity === 5 && L.locations.length === 2, 'izmjena bez količina ne dira zalihu', L.locations);
+r = await call('GET', '/parts?q=poc-x'); ok(r.data.total === 1, 'pretraga po lokaciji');
+r = await call('GET', '/locations'); const lx = r.data.find((l) => l.name === 'POC-X'); ok(lx?.quantity === 4 && lx.parts === 1, 'šifrarnik: nova lokacija dodana sama', lx);
+r = await call('POST', '/locations', { name: 'poc-x' }); ok(r.status === 409, 'šifrarnik: dupli naziv -> 409', r.data.message);
+r = await call('PUT', `/locations/${lx.id}`, { name: 'POC-Y', note: 'hala' }); L = await lget(); ok(r.status === 200 && lq(L, 'POC-Y') === 4 && L.location.includes('POC-Y') && L.quantity === 5, 'šifrarnik: preimenovanje vrijedi za dijelove', L.location);
+r = await call('DELETE', `/locations/${lx.id}`); ok(r.status === 409, 'šifrarnik: brisanje lokacije sa zalihom -> 409', r.data.message);
+r = await call('POST', '/locations', { name: 'POC-PRAZNA' }); const le = r.data.id; ok(r.status === 201, 'šifrarnik: nova lokacija');
+r = await call('DELETE', `/locations/${le}`); ok(r.data?.success === true, 'šifrarnik: brisanje prazne');
+r = await call('GET', `/stock-movements?partId=${lp}&type=transfer`); ok(r.data.rows.length === 2, 'povijest: filter premještaj');
+r = await call('POST', '/export/parts', { filter: { q: 'poc lokacije' } }); ok(r.status === 200, 'izvoz s lokacijama');
+r = await call('POST', '/export/stock-movements', { filter: { partId: lp } }); ok(r.status === 200, 'izvoz povijesti s premještajem');
+r = await call('DELETE', `/parts/${lp}`); ok(r.data?.success === true, 'brisanje dijela s lokacijama');
+for (const l of (await call('GET', '/locations')).data.filter((x) => /^(POC-|a$)/i.test(x.name))) { r = await call('DELETE', `/locations/${l.id}`); ok(r.data?.success === true, `šifrarnik: brisanje ${l.name}`); }
+
 // brisanje
 r = await call('DELETE', `/categories/${tcat}`); ok(r.status === 409, 'brisanje kategorije s dijelovima -> 409', r.data.message);
 r = await call('DELETE', `/parts/${tp}`); ok(r.data?.success === true, 'delete part');
@@ -180,6 +218,8 @@ r = await call('POST', `/parts/${somePart}/stock/adjust`, { delta: 1, note: 'smo
 r = await call('POST', `/parts/${somePart}/stock/adjust`, { delta: -1, note: 'smoke' }, { token: worker.t }); ok(r.status === 201 || r.status === 200, 'worker: izlaz -1', r.data);
 r = await call('PUT', `/parts/${somePart}`, { name: 'x' }, { token: worker.t }); ok(r.status === 403, 'worker: uređivanje dijela -> 403', r.status);
 r = await call('DELETE', `/parts/${somePart}`, null, { token: worker.t }); ok(r.status === 403, 'worker: brisanje dijela -> 403', r.status);
+r = await call('GET', '/locations', null, { token: worker.t }); ok(r.status === 200, 'worker: popis lokacija');
+r = await call('POST', '/locations', { name: 'x' }, { token: worker.t }); ok(r.status === 403, 'worker: konfiguracija lokacija -> 403', r.status);
 r = await call('POST', '/categories', { name: 'x' }, { token: worker.t }); ok(r.status === 403, 'worker: konfiguracija kategorija -> 403', r.status);
 r = await call('PATCH', `/users/${viewer.id}/role`, { role: 'admin' }, { token: worker.t }); ok(r.status === 403, 'worker: promjena uloge -> 403', r.status);
 r = await call('PATCH', `/users/${viewer.id}/role`, { role: 'superuser' }); ok(r.status === 400, 'nepoznata uloga -> 400', r.status);

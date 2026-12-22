@@ -2,7 +2,7 @@ import { BadRequestException, ConflictException, Injectable, NotFoundException }
 import { DatabaseService, id } from '../../database/database.service';
 import { fold, NORM_SQL, parseAttr, RELATION_TYPES, strip, SUBTREE, toBool, toInt, toNum } from '../../database/sql';
 import { CategoriesService } from '../categories/categories.service';
-import { StockService } from '../stock/stock.service';
+import { LocationInput, StockService } from '../stock/stock.service';
 
 export interface PartFilter {
   q?: string;
@@ -39,6 +39,8 @@ export interface PartInput {
   quantity?: number | string;
   min_quantity?: number | string;
   location?: string;
+  /** količine po lokaciji; ako se pošalju, `quantity` i `location` se zanemaruju */
+  locations?: LocationInput[] | null;
   image?: string | null;
   /** prikaz na javnoj web stranici; ako se ne pošalje, kod izmjene ostaje kako je bilo, a novi dio je vidljiv */
   show_on_web?: boolean | string | number | null;
@@ -218,31 +220,28 @@ export class PartsService {
 
     const movements = await this.db.all('SELECT * FROM stock_movements WHERE part_id = ? ORDER BY id DESC LIMIT 200', partId);
 
-    return { ...part, category_path: await this.categories.categoryPath(part.category_id), attributes, vehicles, models, oe_numbers, relations, same_oe, movements };
+    return { ...part, category_path: await this.categories.categoryPath(part.category_id), attributes, vehicles, models, oe_numbers, relations, same_oe, movements, locations: await this.stock.getLocations(partId) };
   }
 
   async savePart(d: PartInput, username: string) {
     if (!d.name || !String(d.name).trim()) throw new BadRequestException('Naziv dijela je obavezan.');
     if (!d.category_id) throw new BadRequestException('Kategorija je obavezna.');
     return this.db.tx(async () => {
-      const quantity = toInt(d.quantity) || 0;
       const showOnWeb = toBool(d.show_on_web);
-      await this.stock.assertDonorQuantity(Number(d.category_id), quantity);
       const fields = [d.article_no?.trim(), d.name!.trim(), Number(d.category_id), d.manufacturer_id ? Number(d.manufacturer_id) : null,
-        d.description?.trim(), d.ean?.trim(), toNum(d.price), quantity, toInt(d.min_quantity) || 0, d.location?.trim(), d.image];
+        d.description?.trim(), d.ean?.trim(), toNum(d.price), toInt(d.min_quantity) || 0, d.image];
       let partId = d.id;
+      const isNew = !partId;
       if (partId) {
-        const old = await this.db.get('SELECT quantity FROM parts WHERE id = ? FOR UPDATE', partId);
-        if (!old) throw new NotFoundException('Dio nije pronađen.');
+        if (!(await this.db.get('SELECT 1 AS x FROM parts WHERE id = ? FOR UPDATE', partId))) throw new NotFoundException('Dio nije pronađen.');
         await this.db.run(`UPDATE parts SET article_no = ?, name = ?, category_id = ?, manufacturer_id = ?, description = ?, ean = ?, price = ?,
-          quantity = ?, min_quantity = ?, location = ?, image = ?, show_on_web = COALESCE(?::boolean, show_on_web), updated_at = LOCALTIMESTAMP(0)
+          min_quantity = ?, image = ?, show_on_web = COALESCE(?::boolean, show_on_web), updated_at = LOCALTIMESTAMP(0)
           WHERE id = ?`, ...fields, showOnWeb ?? null, partId);
-        if (old.quantity !== quantity) await this.stock.addMovement(partId, quantity - old.quantity, 'adjust', 'Korekcija pri uređivanju', username);
       } else {
-        partId = id(await this.db.run(`INSERT INTO parts (article_no, name, category_id, manufacturer_id, description, ean, price, quantity, min_quantity, location, image, show_on_web)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, ...fields, showOnWeb ?? true));
-        if (quantity) await this.stock.addMovement(partId, quantity, 'initial', null, username);
+        partId = id(await this.db.run(`INSERT INTO parts (article_no, name, category_id, manufacturer_id, description, ean, price, min_quantity, image, show_on_web)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, ...fields, showOnWeb ?? true));
       }
+      await this.stock.savePartStock(partId!, Number(d.category_id), d, isNew, username);
 
       await this.db.run('DELETE FROM part_attribute_values WHERE part_id = ?', partId);
       for (const [attrId, value] of Object.entries(d.attributes || {})) {
@@ -381,9 +380,11 @@ export class PartsService {
       JOIN parts p2 ON p2.id = r.related_part_id LEFT JOIN manufacturers m2 ON m2.id = p2.manufacturer_id
       WHERE r.part_id IN (${ids}) OR r.related_part_id IN (${ids})`, ...params, ...params);
 
+    const locations = await this.db.all(`SELECT part_id, location, quantity FROM part_locations WHERE part_id IN (${ids}) ORDER BY part_id, id`, ...params);
+
     return {
       parts: parts.map((x) => ({ ...x, category_path: catPaths.get(x.category_id) || '' })),
-      attributes, values, vehicles, oe, relations,
+      attributes, values, vehicles, oe, relations, locations,
     };
   }
 }

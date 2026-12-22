@@ -108,6 +108,7 @@ Transakcije (`tx`) koriste `AsyncLocalStorage`, pa ugniježđeni pozivi rade unu
 | `getPart` / `savePart` / `part:delete` | `GET /parts/:id` · `POST /parts` · `PUT /parts/:id` · `DELETE /parts/:id` |
 | — (novo) prikaz na webu | `PATCH /parts/:id/web` `{show_on_web}` |
 | `adjustStock` / `countStock` | `POST /parts/:id/stock/adjust` `{delta, note}` · `POST /parts/:id/stock/count` `{counted, note}` |
+| — (novo) lokacije | `GET/POST /locations` · `PUT/DELETE /locations/:id` · `POST /parts/:id/stock/transfer` `{from, to, quantity, note}` |
 | `addRelation` / `deleteRelation` | `POST /parts/:id/relations` `{relatedPartId, type, note}` · `DELETE /relations/:id` |
 | — (novo) dijelovi po vozilu | `GET /vehicle-parts?q=vw golf 7 1.6 tdi` · `GET /vehicle-parts/vehicles?q=` · `GET /vehicle-parts/types/:id` · `GET /vehicle-parts/models/:id` |
 | — (novo) vozila za dijelove | `GET/POST /donor-vehicles` · `GET /donor-vehicles/:id` · `POST /donor-vehicles/:id/parts` · `DELETE /donor-vehicles/:id/parts/:partId` |
@@ -122,6 +123,19 @@ Transakcije (`tx`) koriste `AsyncLocalStorage`, pa ugniježđeni pozivi rade unu
 Filter dijelova u GET zahtjevu: `attrFilters` se šalje kao JSON, npr. `attrFilters={"9":["Ventiliran"]}`.
 Endpointi koji su u originalu vraćali `true` sada vraćaju `{ "success": true }`.
 Greške imaju oblik `{ statusCode, message }` s porukama iz originala. Status je 400 za neispravan unos, 401 za prijavu, 404 kad zapis ne postoji, 409 za duplikat ili konflikt i 429 kad je prijava zaključana.
+
+## Količina po lokaciji
+
+Isti dio može biti na više lokacija (tablica `part_locations`). `parts.quantity` je uvijek zbroj po lokacijama, a `parts.location` popis lokacija, pa ih ne treba mijenjati izravno u bazi.
+
+- Šifrarnik lokacija je `/api/locations`: čita ga svatko prijavljen, a uređuje samo admin. Novi naziv vrijedi odmah za sve dijelove. Briše se samo lokacija bez zalihe.
+- Lokacija koje nema u šifrarniku, a pošalje se uz dio ili zalihu, dodaje se sama (radi starije verzije aplikacije).
+- `GET /api/parts/:id` vraća `locations: [{ id, location, quantity }]` (`location: ""` = bez lokacije).
+- `POST` / `PUT /api/parts` primaju cijeli popis u `locations`. Bez njega vrijede `quantity` i `location`, ali samo dok je dio na jednoj lokaciji.
+- Ulaz, izlaz i inventura primaju `location`. Obavezna je samo kad je dio na više lokacija, a kod ulaza i inventure može biti nova.
+- Premještaj ne mijenja ukupnu količinu, a u povijesti ima vrstu `transfer`.
+- Pri prvom pokretanju postojeća količina svakog dijela upisuje se na njegovu dosadašnju lokaciju.
+- Vozilo za dijelove uvijek je na jednoj lokaciji.
 
 ## Vozila za dijelove (donor vozila)
 
