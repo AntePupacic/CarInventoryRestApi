@@ -47,16 +47,11 @@ Ako proxy radi na drugom računalu ili u kontejneru, postavi `HOST=0.0.0.0` i `T
 
 ## Sigurnost (JWT)
 
-Svi endpointi osim `POST /api/auth/login`, `POST /api/auth/refresh` i javnih `/api/public/*` traže zaglavlje `Authorization: Bearer <accessToken>`.
-
-Javni endpointi (za web stranicu, bez prijave) vraćaju **samo dijelove s količinom > 0 i oznakom „Prikaz na webu”** (`show_on_web = true`) i samo javne podatke (bez količine, lokacije, min. zalihe):
-- `GET /api/public/parts?q=&categoryId=&sort=name|price_asc|price_desc|newest&limit=(max 60)&offset=`
-- `GET /api/public/parts/categories` – kategorije u kojima ima dijelova na zalihi
-- `GET /api/public/images/:name` – slika, samo ako pripada dijelu na zalihi
+Svi endpointi osim `POST /api/auth/login` i `POST /api/auth/refresh` traže zaglavlje `Authorization: Bearer <accessToken>`.
 
 To uključuje i slike (`GET /api/images/:name`).
 
-**Prikaz na webu:** svaki dio ima polje `show_on_web` (boolean, zadano `true`, pa postojeći dijelovi ostaju vidljivi).
+**Prikaz na webu:** svaki dio ima polje `show_on_web` (boolean, zadano `true`). Javni API je uklonjen, pa oznaka trenutno nema učinka.
 - Postavlja se u `POST /api/parts` / `PUT /api/parts/:id` (`"show_on_web": false`). Ako se polje ne pošalje, kod izmjene ostaje kako je bilo.
 - Brza promjena bez slanja cijelog dijela: `PATCH /api/parts/:id/web` `{ "show_on_web": false }` → `{ id, show_on_web }`.
 - `GET /api/parts/:id` i pretraga vraćaju `show_on_web`; filter u internoj pretrazi: `showOnWeb=true|false`.

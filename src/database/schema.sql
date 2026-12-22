@@ -89,7 +89,7 @@ CREATE TABLE IF NOT EXISTS parts (
 );
 CREATE INDEX IF NOT EXISTS idx_parts_category ON parts(category_id);
 CREATE INDEX IF NOT EXISTS idx_parts_manufacturer ON parts(manufacturer_id);
--- NOVO: prikaz dijela na javnoj web stranici (/api/public/*). Postojeći dijelovi ostaju vidljivi.
+-- Interna oznaka za prikaz na webu. Javni API je uklonjen, pa trenutno nema učinka.
 ALTER TABLE parts ADD COLUMN IF NOT EXISTS show_on_web boolean NOT NULL DEFAULT true;
 
 CREATE TABLE IF NOT EXISTS part_attribute_values (

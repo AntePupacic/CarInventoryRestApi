@@ -9,7 +9,6 @@ import { DonorVehiclesService } from './donor-vehicles/donor-vehicles.service';
 import { ExportController } from './export/export.controller';
 import { PartsController, RelationsController } from './parts/parts.controller';
 import { PartsService } from './parts/parts.service';
-import { PublicController } from './public/public.controller';
 import { StockController } from './stock/stock.controller';
 import { StockService } from './stock/stock.service';
 import { VehiclePartsController } from './vehicle-parts/vehicle-parts.controller';
@@ -21,7 +20,6 @@ import { VehiclesService } from './vehicles/vehicles.service';
   controllers: [
     CategoriesController, AttributesController, ManufacturersController, VehiclesController,
     PartsController, RelationsController, VehiclePartsController, DonorVehiclesController, StockController, ExportController, CatalogController,
-    PublicController,
   ],
   providers: [AppPaths, CategoriesService, VehiclesService, StockService, PartsService, VehiclePartsService, DonorVehiclesService, CatalogService],
   exports: [AppPaths, CatalogService],
